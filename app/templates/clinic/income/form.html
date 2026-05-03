@@ -1,0 +1,71 @@
+{% extends "clinic/base.html" %}
+{% block title %}Add Income — {{ clinic_name }}{% endblock %}
+{% block page_title %}Add Income Record{% endblock %}
+
+{% block content %}
+<div class="max-w-xl">
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+    <h2 class="text-lg font-bold text-gray-800 mb-6">Add Income Entry</h2>
+    <form method="POST" class="space-y-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="grid grid-cols-2 gap-5">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+          <input type="date" name="date" value="{{ today }}" required
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Amount (₹) <span class="text-red-500">*</span></label>
+          <input type="number" name="amount" step="0.01" min="0" required
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 font-semibold"
+            placeholder="0.00">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Patient (optional)</label>
+        <select name="patient_id"
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+          <option value="">— No patient —</option>
+          {% for p in patients %}
+          <option value="{{ p.id }}">{{ p.name }} ({{ p.patient_id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Treatment / Description</label>
+        <input type="text" name="treatment_name"
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+          placeholder="e.g. Root Canal, Cleaning, Consultation">
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+        <div class="flex gap-3">
+          {% for method in ['Cash', 'UPI', 'Card'] %}
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="radio" name="payment_method" value="{{ method }}" {% if method == 'Cash' %}checked{% endif %}
+              class="w-4 h-4 text-teal-600">
+            <span class="text-sm text-gray-700">{{ method }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+        <textarea name="notes" rows="2"
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none"
+          placeholder="Optional notes..."></textarea>
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="bg-teal-600 text-white font-semibold px-6 py-2.5 rounded-xl hover:bg-teal-700 transition-colors">Save Income</button>
+        <a href="{{ url_for('income.index') }}" class="px-6 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 text-sm font-medium">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

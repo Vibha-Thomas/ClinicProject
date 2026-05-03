@@ -1,0 +1,60 @@
+{% extends "clinic/base.html" %}
+{% block title %}{{ 'Edit' if doctor else 'Add' }} Doctor — {{ clinic_name }}{% endblock %}
+{% block page_title %}{{ 'Edit Doctor' if doctor else 'Add Specialist' }}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-lg font-bold text-gray-800 mb-5">
+            {{ 'Edit ' + doctor.name if doctor else 'Add New Specialist' }}
+        </h2>
+
+        <form method="POST" class="space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Full Name <span
+                        class="text-red-500">*</span></label>
+                <input type="text" name="name" required value="{{ doctor.name if doctor else '' }}"
+                    placeholder="e.g. Dr. Ravi Kumar"
+                    class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Specialization</label>
+                <input type="text" name="specialization" value="{{ doctor.specialization if doctor else '' }}"
+                    placeholder="e.g. Orthodontist, General Dentist" list="spec-suggestions"
+                    class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+                <datalist id="spec-suggestions">
+                    <option value="General Dentist">
+                    <option value="Orthodontist">
+                    <option value="Endodontist">
+                    <option value="Oral Surgeon">
+                    <option value="Periodontist">
+                    <option value="Prosthodontist">
+                    <option value="Pedodontist">
+                    <option value="Oral Pathologist">
+                    <option value="Oral Radiologist">
+                </datalist>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                <input type="tel" name="phone" value="{{ doctor.phone if doctor else '' }}" placeholder="+91 9876543210"
+                    class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button type="submit"
+                    class="bg-teal-600 text-white px-6 py-2.5 rounded-xl font-medium text-sm hover:bg-teal-700 transition-colors">
+                    {{ 'Save Changes' if doctor else 'Add Specialist' }}
+                </button>
+                <a href="{{ url_for('doctors.index') }}"
+                    class="bg-gray-100 text-gray-700 px-5 py-2.5 rounded-xl font-medium text-sm hover:bg-gray-200 transition-colors">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

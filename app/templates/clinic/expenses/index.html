@@ -1,0 +1,108 @@
+{% extends "clinic/base.html" %}
+{% block title %}Expenses — {{ clinic_name }}{% endblock %}
+{% block page_title %}Expense Records{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+    <h2 class="text-xl font-bold text-gray-800">Expense Tracker</h2>
+    <a href="{{ url_for('expenses.new') }}"
+      class="bg-teal-600 text-white font-medium px-4 py-2 rounded-xl hover:bg-teal-700 transition-colors flex items-center gap-2 text-sm">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      Add Expense
+    </a>
+  </div>
+
+  <!-- Filters -->
+  <form method="GET" class="flex gap-3 flex-wrap">
+    <select name="month" class="border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+      {% for num, name in months %}
+      <option value="{{ num }}" {% if num == month %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+    <select name="year" class="border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+      {% for y in years %}
+      <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-teal-700">Filter</button>
+    <a href="{{ url_for('reports.export_expenses_csv', month=month, year=year) }}"
+      class="border border-gray-300 text-gray-600 px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-50 flex items-center gap-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+      CSV
+    </a>
+  </form>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <!-- Total -->
+    <div class="bg-red-50 border border-red-200 rounded-2xl px-5 py-4 flex items-center justify-between md:col-span-1">
+      <div>
+        <p class="text-sm text-red-700 font-medium">Total Expenses</p>
+        <p class="text-xs text-red-500">{{ months | selectattr(0, 'eq', month) | map(attribute=1) | first }}, {{ year }}</p>
+      </div>
+      <div class="text-2xl font-bold text-red-700">₹{{ "%.2f"|format(total) }}</div>
+    </div>
+
+    <!-- Category breakdown -->
+    <div class="bg-white border border-gray-100 rounded-2xl px-5 py-4 md:col-span-2">
+      <p class="text-xs font-medium text-gray-400 uppercase tracking-wide mb-2">By Category</p>
+      <div class="flex flex-wrap gap-2">
+        {% for cat, amt in category_totals.items() %}
+        <span class="bg-gray-100 text-gray-700 text-xs px-3 py-1 rounded-full">
+          {{ cat }}: <strong>₹{{ "%.0f"|format(amt) }}</strong>
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    {% if records %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide border-b border-gray-100">
+          <tr>
+            <th class="text-left px-5 py-3">Date</th>
+            <th class="text-left px-4 py-3">Category</th>
+            <th class="text-left px-4 py-3 hidden sm:table-cell">Description</th>
+            <th class="text-right px-5 py-3">Amount</th>
+            <th class="text-right px-5 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for r in records %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-5 py-3.5 text-gray-600 whitespace-nowrap">{{ r.date.strftime('%d %b %Y') }}</td>
+            <td class="px-4 py-3.5">
+              <span class="bg-orange-100 text-orange-700 text-xs font-medium px-2 py-0.5 rounded-full">{{ r.category }}</span>
+            </td>
+            <td class="px-4 py-3.5 text-gray-600 hidden sm:table-cell">{{ r.description or '—' }}</td>
+            <td class="px-5 py-3.5 text-right font-semibold text-red-700">₹{{ "%.2f"|format(r.amount) }}</td>
+            <td class="px-5 py-3.5 text-right">
+              <form method="POST" action="{{ url_for('expenses.delete', expense_id=r.id) }}" onsubmit="return confirm('Delete?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="text-red-400 hover:text-red-600 text-xs">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot class="bg-gray-50 border-t border-gray-200">
+          <tr>
+            <td colspan="3" class="px-5 py-3 text-sm font-semibold text-gray-700 text-right">Total:</td>
+            <td class="px-5 py-3 text-right font-bold text-red-700 text-base">₹{{ "%.2f"|format(total) }}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    {% else %}
+    <div class="px-5 py-12 text-center text-gray-400 text-sm">
+      No expenses for this period.
+      <a href="{{ url_for('expenses.new') }}" class="text-teal-600 hover:underline ml-1">Add one</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

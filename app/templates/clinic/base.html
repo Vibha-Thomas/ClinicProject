@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="min-h-screen bg-gray-100 flex" x-data="{ sidebarOpen: window.innerWidth >= 1024 }">
+
+  <!-- Sidebar -->
+  <aside class="fixed inset-y-0 left-0 z-50 w-64 bg-gray-900 text-white flex flex-col transition-transform duration-300 ease-in-out"
+    :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+
+    <!-- Logo -->
+    <div class="flex items-center gap-3 px-5 py-5 border-b border-gray-700">
+      <div class="w-9 h-9 bg-teal-500 rounded-xl flex items-center justify-center flex-shrink-0">
+        <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26C17.81 13.47 19 11.38 19 9c0-3.87-3.13-7-7-7z"/>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <div class="font-bold text-sm truncate">{{ clinic_name }}</div>
+        <div class="text-xs text-gray-400 truncate">{{ clinic_doctor }}</div>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="flex-1 overflow-y-auto py-4 px-3">
+      {% set nav_items = [
+        ('dashboard.index', 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6', 'Dashboard'),
+        ('patients.index', 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', 'Patients'),
+        ('visits.new', 'M12 4v16m8-8H4', 'Add Visit'),
+        ('appointments.index', 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z', 'Appointments'),
+        ('income.index', 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'Income'),
+        ('expenses.index', 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z', 'Expenses'),
+        ('reports.index', 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z', 'Reports'),
+        ('tax.index', 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z', 'Tax Estimator'),
+        ('treatments.index', 'M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z', 'Treatments'),
+        ('doctors.index', 'M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z', 'Doctors'),
+        ('ai.index', 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17H4a2 2 0 01-2-2V5a2 2 0 012-2h16a2 2 0 012 2v10a2 2 0 01-2 2h-1', 'AI Assistant'),
+        ('backup.index', 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12', 'Backup'),
+      ] %}
+
+      {% for endpoint, icon_path, label in nav_items %}
+      <a href="{{ url_for(endpoint) }}"
+        class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors mb-1
+          {% if request.endpoint and request.endpoint.startswith(endpoint.split('.')[0]) %}
+            bg-teal-600 text-white
+          {% else %}
+            text-gray-300 hover:bg-gray-800 hover:text-white
+          {% endif %}">
+        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ icon_path }}"/>
+        </svg>
+        {{ label }}
+      </a>
+      {% endfor %}
+    </nav>
+
+    <!-- User -->
+    <div class="border-t border-gray-700 p-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-sm font-medium">{{ current_user.username }}</div>
+          <div class="text-xs text-gray-400">{{ current_user.role | title }}</div>
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="text-gray-400 hover:text-red-400 transition-colors" title="Logout">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Overlay -->
+  <div x-show="sidebarOpen && window.innerWidth < 1024" @click="sidebarOpen = false"
+    class="fixed inset-0 z-40 bg-black/50 lg:hidden" style="display:none"></div>
+
+  <!-- Main content -->
+  <div class="flex-1 flex flex-col min-h-screen transition-all duration-300"
+    :class="sidebarOpen ? 'lg:ml-64' : ''">
+
+    <!-- Top bar -->
+    <header class="bg-white shadow-sm sticky top-0 z-30 flex items-center px-4 h-14 gap-3">
+      <button @click="sidebarOpen = !sidebarOpen"
+        class="p-2 rounded-lg hover:bg-gray-100 text-gray-600 focus:outline-none">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+
+      <!-- Breadcrumb / page title -->
+      <div class="flex-1 text-sm font-medium text-gray-700">
+        {% block page_title %}Dashboard{% endblock %}
+      </div>
+
+      <!-- Quick search -->
+      <div class="hidden md:block relative" x-data="{ q: '', results: [], loading: false, open: false }"
+        @keydown.escape="open = false">
+        <input type="text" placeholder="Search patient..." x-model="q"
+          @input.debounce.300="if(q.length>=2){loading=true; fetch('/clinic/patients/search-api?q='+encodeURIComponent(q)).then(r=>r.json()).then(d=>{results=d;open=d.length>0;loading=false})}else{open=false}"
+          class="w-56 border border-gray-300 rounded-xl px-4 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 pl-9">
+        <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <div x-show="open" @click.away="open=false"
+          class="absolute right-0 mt-1 w-72 bg-white rounded-xl shadow-lg border border-gray-100 z-50 overflow-hidden">
+          <template x-for="p in results" :key="p.id">
+            <a :href="'/clinic/patients/'+p.id" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 text-sm">
+              <div class="w-8 h-8 bg-teal-100 rounded-full flex items-center justify-center text-teal-600 font-bold text-xs flex-shrink-0"
+                x-text="p.name.charAt(0)"></div>
+              <div>
+                <div class="font-medium text-gray-800" x-text="p.name"></div>
+                <div class="text-xs text-gray-400" x-text="p.patient_id + ' · ' + p.phone"></div>
+              </div>
+            </a>
+          </template>
+        </div>
+      </div>
+
+      <!-- Quick add visit -->
+      <a href="{{ url_for('visits.new') }}"
+        class="bg-teal-600 text-white text-sm font-medium px-3 py-1.5 rounded-xl hover:bg-teal-700 transition-colors flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>
+        <span class="hidden sm:inline">Add Visit</span>
+      </a>
+    </header>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="px-4 pt-4 space-y-2">
+          {% for category, message in messages %}
+            <div class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium
+              {% if category == 'success' %}bg-green-100 text-green-800
+              {% elif category == 'error' %}bg-red-100 text-red-800
+              {% elif category == 'warning' %}bg-yellow-100 text-yellow-800
+              {% else %}bg-blue-100 text-blue-800{% endif %}"
+              x-data="{show:true}" x-show="show">
+              <span class="flex-1">{{ message }}</span>
+              <button @click="show=false" class="opacity-60 hover:opacity-100">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Page content -->
+    <main class="flex-1 p-4 sm:p-6">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}{% endblock %}

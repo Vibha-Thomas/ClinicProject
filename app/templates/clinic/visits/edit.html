@@ -1,0 +1,150 @@
+{% extends "clinic/base.html" %}
+{% block title %}Edit Visit {{ visit.visit_id }} — {{ clinic_name }}{% endblock %}
+{% block page_title %}Edit Visit {{ visit.visit_id }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl">
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-lg font-bold text-gray-800">Edit Visit — {{ visit.patient.name }}</h2>
+      <span class="font-mono text-sm text-gray-400">{{ visit.visit_id }}</span>
+    </div>
+
+    <form method="POST" class="space-y-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Visit Date</label>
+          <input type="date" name="date" value="{{ visit.date.strftime('%Y-%m-%d') }}" required
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Treatment Type</label>
+          <select name="treatment_id"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+            <option value="">Select treatment...</option>
+            {% for t in treatments %}
+            <option value="{{ t.id }}" {% if visit.treatment_id == t.id %}selected{% endif %}>
+              {{ t.name }} — ₹{{ "%.0f"|format(t.default_price) }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Symptoms</label>
+          <textarea name="symptoms" rows="3"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none">{{ visit.symptoms or '' }}</textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Diagnosis</label>
+          <textarea name="diagnosis" rows="3"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none">{{ visit.diagnosis or '' }}</textarea>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Treatment Performed</label>
+        <textarea name="treatment_performed" rows="2"
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none">{{ visit.treatment_performed or '' }}</textarea>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+        <textarea name="notes" rows="2"
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none">{{ visit.notes or '' }}</textarea>
+      </div>
+
+      <!-- Prescriptions -->
+      <div x-data="{ meds: {{ prescriptions | map(attribute='__dict__') | list | tojson if prescriptions else '[{}]' }} }">
+        <div class="flex items-center justify-between mb-3">
+          <label class="text-sm font-medium text-gray-700">Prescription</label>
+          <button type="button" @click="meds.push({})"
+            class="text-xs text-teal-600 hover:underline font-medium">+ Add Medicine</button>
+        </div>
+        <div class="space-y-3">
+          <template x-for="(med, idx) in meds" :key="idx">
+            <div class="bg-blue-50 rounded-xl p-4 relative">
+              <button type="button" @click="meds.splice(idx, 1)" x-show="meds.length > 0"
+                class="absolute top-3 right-3 text-gray-400 hover:text-red-500 text-lg leading-none">&times;</button>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div class="col-span-2 sm:col-span-1">
+                  <label class="text-xs font-medium text-gray-600 mb-1 block">Medicine</label>
+                  <input type="text" name="medicine_name[]" :value="med.medicine_name || ''"
+                    class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300" placeholder="Medicine name">
+                </div>
+                <div>
+                  <label class="text-xs font-medium text-gray-600 mb-1 block">Dosage</label>
+                  <input type="text" name="dosage[]" :value="med.dosage || ''"
+                    class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300" placeholder="500mg">
+                </div>
+                <div>
+                  <label class="text-xs font-medium text-gray-600 mb-1 block">Frequency</label>
+                  <input type="text" name="frequency[]" :value="med.frequency || ''"
+                    class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300" placeholder="Twice daily">
+                </div>
+                <div>
+                  <label class="text-xs font-medium text-gray-600 mb-1 block">Duration</label>
+                  <input type="text" name="duration[]" :value="med.duration || ''"
+                    class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300" placeholder="5 days">
+                </div>
+                <div class="col-span-2">
+                  <label class="text-xs font-medium text-gray-600 mb-1 block">Instructions</label>
+                  <input type="text" name="instructions[]" :value="med.instructions || ''"
+                    class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300" placeholder="Take after meals">
+                </div>
+              </div>
+            </div>
+          </template>
+          <button type="button" @click="meds.push({})" x-show="meds.length === 0"
+            class="w-full border-2 border-dashed border-blue-200 rounded-xl py-3 text-sm text-blue-400 hover:border-blue-400 hover:text-blue-600 transition-colors">
+            + Add prescription
+          </button>
+        </div>
+      </div>
+
+      <!-- Payment -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 bg-gray-50 rounded-xl p-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Cost (₹)</label>
+          <input type="number" name="cost" step="0.01" min="0" value="{{ visit.cost }}"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 font-semibold">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+          <select name="payment_method"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+            {% for method in ['Cash', 'UPI', 'Card'] %}
+            <option {% if visit.payment_method == method %}selected{% endif %}>{{ method }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Payment Status</label>
+          <select name="payment_status"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+            <option {% if visit.payment_status == 'Paid' %}selected{% endif %}>Paid</option>
+            <option {% if visit.payment_status == 'Pending' %}selected{% endif %}>Pending</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Next Appointment Date</label>
+        <input type="date" name="next_appointment_date"
+          value="{{ visit.next_appointment_date.strftime('%Y-%m-%d') if visit.next_appointment_date else '' }}"
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 max-w-xs">
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="bg-teal-600 text-white font-semibold px-6 py-2.5 rounded-xl hover:bg-teal-700 transition-colors">Update Visit</button>
+        <a href="{{ url_for('visits.view', visit_id=visit.id) }}"
+          class="px-6 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 transition-colors font-medium text-sm">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

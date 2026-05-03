@@ -1,0 +1,177 @@
+{% extends "clinic/base.html" %}
+{% block title %}Appointments — {{ clinic_name }}{% endblock %}
+{% block page_title %}Appointments{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+    <h2 class="text-xl font-bold text-gray-800">Appointments</h2>
+    <div class="flex gap-2 flex-wrap">
+      {% for s in ['All'] + statuses %}
+      <a href="{{ url_for('appointments.index', status_filter=s) }}"
+        class="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors
+          {% if current_filter == s %}bg-teal-600 text-white{% else %}bg-gray-100 text-gray-600 hover:bg-gray-200{% endif %}">
+        {{ s }}
+      </a>
+      {% endfor %}
+      <a href="{{ url_for('appointments.new') }}"
+        class="bg-teal-600 text-white px-4 py-1.5 rounded-lg text-xs font-medium hover:bg-teal-700 transition-colors flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        New Appointment
+      </a>
+    </div>
+  </div>
+
+  <!-- Today's Appointments -->
+  {% if todays %}
+  <div class="bg-white rounded-2xl shadow-sm border border-teal-100 overflow-hidden">
+    <div class="px-5 py-3 bg-teal-50 border-b border-teal-100 flex items-center gap-2">
+      <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+      <h3 class="font-semibold text-teal-800 text-sm">Today's Schedule — {{ today.strftime('%d %B %Y') }}</h3>
+      <span class="ml-auto bg-teal-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">{{ todays|length }}</span>
+    </div>
+    <div class="divide-y divide-gray-50">
+      {% for appt in todays %}
+      <div class="flex items-center gap-4 px-5 py-3.5 hover:bg-gray-50 transition-colors">
+        <div
+          class="w-10 h-10 bg-teal-100 rounded-full flex items-center justify-center text-teal-700 font-bold text-sm flex-shrink-0">
+          {{ appt.patient.name[0] }}
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="font-semibold text-gray-800 text-sm">{{ appt.patient.name }}</div>
+          <div class="text-xs text-gray-500">
+            {{ appt.time }}{% if appt.doctor %} · {{ appt.doctor.name }}{% endif %}
+            {% if appt.reason %} · {{ appt.reason[:40] }}{% endif %}
+          </div>
+        </div>
+        <div class="flex gap-2 flex-shrink-0">
+          <form method="POST" action="{{ url_for('appointments.update_status', appt_id=appt.id) }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" value="Completed">
+            <button type="submit"
+              class="bg-green-100 text-green-700 text-xs font-medium px-3 py-1.5 rounded-lg hover:bg-green-200 transition-colors">
+              ✓ Done
+            </button>
+          </form>
+          <a href="{{ url_for('appointments.edit', appt_id=appt.id) }}"
+            class="bg-gray-100 text-gray-600 text-xs font-medium px-3 py-1.5 rounded-lg hover:bg-gray-200 transition-colors">Edit</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- All Appointments Table -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-100">
+      <h3 class="font-semibold text-gray-800">
+        {% if current_filter and current_filter != 'All' %}{{ current_filter }}{% else %}All{% endif %} Appointments
+        <span class="text-sm font-normal text-gray-400">({{ appointments|length }})</span>
+      </h3>
+    </div>
+    {% if appointments %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
+          <tr>
+            <th class="text-left px-5 py-3">Patient</th>
+            <th class="text-left px-4 py-3">Date & Time</th>
+            <th class="text-left px-4 py-3 hidden sm:table-cell">Doctor</th>
+            <th class="text-left px-4 py-3 hidden md:table-cell">Reason</th>
+            <th class="text-left px-4 py-3">Status</th>
+            <th class="text-right px-5 py-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50">
+          {% for appt in appointments %}
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-5 py-3.5">
+              <a href="{{ url_for('patients.view', patient_id=appt.patient_id) }}"
+                class="font-medium text-gray-800 hover:text-teal-600 flex items-center gap-2">
+                <span
+                  class="w-7 h-7 bg-teal-100 rounded-full flex items-center justify-center text-teal-700 text-xs font-bold flex-shrink-0">{{
+                  appt.patient.name[0] }}</span>
+                {{ appt.patient.name }}
+              </a>
+            </td>
+            <td class="px-4 py-3.5">
+              <div class="text-gray-800 font-medium">{{ appt.date.strftime('%d %b %Y') }}</div>
+              <div class="text-xs text-gray-400">{{ appt.time or '—' }}</div>
+            </td>
+            <td class="px-4 py-3.5 text-gray-600 hidden sm:table-cell">
+              {{ appt.doctor.name if appt.doctor else '—' }}
+            </td>
+            <td class="px-4 py-3.5 text-gray-500 hidden md:table-cell max-w-xs truncate">
+              {{ appt.reason or '—' }}
+            </td>
+            <td class="px-4 py-3.5">
+              <span class="text-xs px-2 py-0.5 rounded-full font-medium
+                {% if appt.status == 'Scheduled' %}bg-blue-100 text-blue-700
+                {% elif appt.status == 'Completed' %}bg-green-100 text-green-700
+                {% elif appt.status == 'Cancelled' %}bg-gray-100 text-gray-500
+                {% else %}bg-yellow-100 text-yellow-700{% endif %}">
+                {{ appt.status }}
+              </span>
+            </td>
+            <td class="px-5 py-3.5 text-right">
+              <div class="flex gap-2 justify-end flex-wrap">
+                <a href="{{ url_for('appointments.edit', appt_id=appt.id) }}"
+                  class="text-xs text-teal-600 hover:underline font-medium">Edit</a>
+                <form method="POST" action="{{ url_for('appointments.delete', appt_id=appt.id) }}" class="inline"
+                  onsubmit="return confirm('Delete this appointment?')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="text-xs text-red-400 hover:text-red-600">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="px-5 py-16 text-center text-gray-400 text-sm">
+      {% if current_filter and current_filter != 'All' %}
+      No {{ current_filter.lower() }} appointments found.
+      {% else %}
+      No appointments yet. <a href="{{ url_for('appointments.new') }}" class="text-teal-600 hover:underline">Schedule
+        one</a>.
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Upcoming (next 10) -->
+  {% if upcoming %}
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+    <h3 class="font-semibold text-gray-800 mb-4">Coming Up</h3>
+    <div class="space-y-2">
+      {% for appt in upcoming %}
+      <div class="flex items-center gap-3 p-3 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
+        <div class="text-center w-12 flex-shrink-0">
+          <div class="text-lg font-bold text-gray-800 leading-none">{{ appt.date.strftime('%d') }}</div>
+          <div class="text-xs text-gray-400 uppercase">{{ appt.date.strftime('%b') }}</div>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-medium text-gray-800 truncate">{{ appt.patient.name }}</div>
+          <div class="text-xs text-gray-500">{{ appt.time or 'Time TBD' }}{% if appt.reason %} · {{ appt.reason[:40]
+            }}{% endif %}</div>
+        </div>
+        <a href="{{ url_for('appointments.edit', appt_id=appt.id) }}"
+          class="text-xs text-teal-600 hover:underline font-medium flex-shrink-0">Edit</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

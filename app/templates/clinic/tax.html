@@ -1,0 +1,172 @@
+{% extends "clinic/base.html" %}
+{% block title %}Tax Estimator — {{ clinic_name }}{% endblock %}
+{% block page_title %}Tax Estimation Tool{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-4xl">
+
+  <div class="flex items-center justify-between">
+    <h2 class="text-xl font-bold text-gray-800">Tax Estimator (India)</h2>
+    <span class="text-xs bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full font-medium">New Tax Regime FY {{ year
+      }}-{{ year+1 }}</span>
+    <div class="flex gap-2 items-center">
+      <form class="flex items-center gap-2">
+        <select name="year" onchange="this.form.submit()"
+          class="border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+          {% for y in years %}
+          <option value="{{ y }}" {% if y==year %} selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      <a href="{{ url_for('tax.export_pdf', year=year) }}"
+        class="bg-gray-100 text-gray-600 px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-200 transition-colors flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-teal-400">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        Download PDF for Tax Dept
+      </a>
+    </div>
+  </div>
+  <div>
+    <label class="block text-sm font-medium text-gray-700 mb-1">Annual Income (₹)</label>
+    <input type="number" name="annual_income" value="{{ annual_income }}" step="1000"
+      class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+      placeholder="Auto-filled from income records">
+  </div>
+  <div>
+    <label class="block text-sm font-medium text-gray-700 mb-1">Clinic Expenses (₹)</label>
+    <input type="number" name="clinic_expenses" value="{{ clinic_expenses }}" step="1000"
+      class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+      placeholder="Auto-filled from expense records">
+  </div>
+</div>
+<button type="submit"
+  class="mt-4 bg-teal-600 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-teal-700 transition-colors text-sm">Calculate
+  Tax</button>
+<p class="text-xs text-gray-400 mt-2">Values are auto-populated from your income and expense records. You can override
+  them manually.</p>
+</form>
+
+<!-- Results -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 text-center">
+    <p class="text-xs text-gray-500 uppercase tracking-wide font-medium mb-2">Gross Income</p>
+    <p class="text-xl font-bold text-gray-800">₹{{ "%.0f"|format(annual_income) }}</p>
+  </div>
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 text-center">
+    <p class="text-xs text-gray-500 uppercase tracking-wide font-medium mb-2">Clinic Expenses</p>
+    <p class="text-xl font-bold text-red-600">₹{{ "%.0f"|format(clinic_expenses) }}</p>
+  </div>
+  <div class="bg-teal-50 border border-teal-200 rounded-2xl p-5 text-center">
+    <p class="text-xs text-teal-700 uppercase tracking-wide font-medium mb-2">Net Profit</p>
+    <p class="text-xl font-bold text-teal-700">₹{{ "%.0f"|format(net_profit) }}</p>
+  </div>
+  <div class="bg-yellow-50 border border-yellow-200 rounded-2xl p-5 text-center">
+    <p class="text-xs text-yellow-700 uppercase tracking-wide font-medium mb-2">Est. Tax Payable</p>
+    <p class="text-xl font-bold text-yellow-700">₹{{ "%.0f"|format(estimated_tax) }}</p>
+    <p class="text-xs text-yellow-600 mt-1">incl. 4% cess</p>
+  </div>
+</div>
+
+<!-- Tax slab info -->
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+  <h3 class="font-semibold text-gray-800 mb-4">Tax Calculation Breakdown (New Regime)</h3>
+  <div class="space-y-2 text-sm">
+    <div class="flex justify-between text-gray-600 py-2 border-b border-gray-100">
+      <span>Taxable Income (after expenses)</span>
+      <span class="font-semibold text-gray-800">₹{{ "%.0f"|format(taxable_income) }}</span>
+    </div>
+    <div class="flex justify-between text-gray-600 py-2 border-b border-gray-100">
+      <span>Tax at applicable slab rates</span>
+      <span class="font-semibold">₹{{ "%.0f"|format(estimated_tax / 1.04) }}</span>
+    </div>
+    <div class="flex justify-between text-gray-600 py-2 border-b border-gray-100">
+      <span>Health & Education Cess (4%)</span>
+      <span class="font-semibold">₹{{ "%.0f"|format(estimated_tax - (estimated_tax / 1.04)) }}</span>
+    </div>
+    <div class="flex justify-between text-gray-800 font-bold py-2 border-b-2 border-gray-300 text-base">
+      <span>Total Tax Payable</span>
+      <span class="text-red-600">₹{{ "%.0f"|format(estimated_tax) }}</span>
+    </div>
+    <div class="flex justify-between text-gray-800 font-bold py-2 text-base">
+      <span>Net Income After Tax</span>
+      <span class="text-teal-600">₹{{ "%.0f"|format(after_tax) }}</span>
+    </div>
+  </div>
+
+  <div class="mt-4 bg-yellow-50 rounded-xl p-4">
+    <p class="text-xs text-yellow-700">
+      <strong>Disclaimer:</strong> This is an approximate estimate based on the New Tax Regime slabs for FY {{ year
+      }}-{{ year+1 }}.
+      Actual tax may vary based on deductions, advance tax, and other factors.
+      Please consult a Chartered Accountant for accurate tax filing.
+    </p>
+  </div>
+</div>
+
+<!-- Tax Slabs Reference -->
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+  <div class="px-5 py-4 border-b border-gray-100">
+    <h3 class="font-semibold text-gray-800">New Tax Regime Slabs (FY 2024-25)</h3>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
+        <tr>
+          <th class="text-left px-5 py-3">Income Range</th>
+          <th class="text-right px-5 py-3">Tax Rate</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for slab, rate in [('Up to ₹3,00,000', 'Nil'), ('₹3,00,001 – ₹6,00,000', '5%'), ('₹6,00,001 – ₹9,00,000',
+        '10%'), ('₹9,00,001 – ₹12,00,000', '15%'), ('₹12,00,001 – ₹15,00,000', '20%'), ('Above ₹15,00,000', '30%')] %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-5 py-3 text-gray-700">{{ slab }}</td>
+          <td
+            class="px-5 py-3 text-right font-semibold {% if rate == 'Nil' %}text-green-600{% elif rate == '30%' %}text-red-600{% else %}text-yellow-600{% endif %}">
+            {{ rate }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="px-5 py-3 bg-gray-50 text-xs text-gray-500 border-t border-gray-100">
+    Rebate u/s 87A: Income up to ₹7 lakh → tax rebate up to ₹25,000 (effectively zero tax). Health & Education Cess: 4%
+    on total tax.
+  </div>
+</div>
+
+<!-- Monthly breakdown -->
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+  <div class="px-5 py-4 border-b border-gray-100">
+    <h3 class="font-semibold text-gray-800">Monthly Breakdown ({{ year }})</h3>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
+        <tr>
+          <th class="text-left px-5 py-3">Month</th>
+          <th class="text-right px-4 py-3">Income</th>
+          <th class="text-right px-4 py-3">Expenses</th>
+          <th class="text-right px-5 py-3">Profit</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% set month_names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] %}
+        {% for row in monthly %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-5 py-3 text-gray-700">{{ month_names[row.month_num - 1] }} {{ year }}</td>
+          <td class="px-4 py-3 text-right text-green-700 font-medium">₹{{ "%.0f"|format(row.income) }}</td>
+          <td class="px-4 py-3 text-right text-red-600">₹{{ "%.0f"|format(row.expenses) }}</td>
+          <td
+            class="px-5 py-3 text-right font-bold {% if row.profit >= 0 %}text-teal-700{% else %}text-red-600{% endif %}">
+            ₹{{ "%.0f"|format(row.profit) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+{% endblock %}

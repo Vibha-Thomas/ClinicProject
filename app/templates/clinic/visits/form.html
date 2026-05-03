@@ -1,0 +1,241 @@
+{% extends "clinic/base.html" %}
+{% block title %}New Visit — {{ clinic_name }}{% endblock %}
+{% block page_title %}Record New Visit{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl" x-data="{
+  treatmentPrice: 0,
+  treatments: {{ treatments | map(attribute='id') | list | tojson }},
+  prices: {
+    {% for t in treatments %}
+    '{{ t.id }}': {{ t.default_price }},
+    {% endfor %}
+  },
+  setTreatmentPrice(id) {
+    if (id && this.prices[id]) {
+      document.getElementById('cost').value = this.prices[id];
+    }
+  }
+}">
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+    <h2 class="text-lg font-bold text-gray-800 mb-6">Record Patient Visit</h2>
+
+    <form method="POST" class="space-y-6">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <!-- Patient selection -->
+      <div x-data="{ search: '{{ selected_patient.name if selected_patient else '' }}', results: [], open: false }">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Patient <span class="text-red-500">*</span></label>
+        {% if selected_patient %}
+        <input type="hidden" name="patient_id" value="{{ selected_patient.id }}">
+        <div class="flex items-center gap-3 bg-teal-50 border border-teal-200 rounded-xl px-4 py-3">
+          <div class="w-9 h-9 rounded-full bg-teal-200 flex items-center justify-center text-teal-800 font-bold">{{
+            selected_patient.name[0] }}</div>
+          <div>
+            <div class="font-medium text-gray-800">{{ selected_patient.name }}</div>
+            <div class="text-xs text-gray-500">{{ selected_patient.patient_id }} · {{ selected_patient.phone }}</div>
+          </div>
+          <a href="{{ url_for('visits.new') }}" class="ml-auto text-xs text-teal-600 hover:underline">Change</a>
+        </div>
+        {% else %}
+        <div class="relative">
+          <input type="text" placeholder="Search patient by name or phone..." x-model="search"
+            @input.debounce.300="if(search.length>=2){fetch('/clinic/patients/search-api?q='+encodeURIComponent(search)).then(r=>r.json()).then(d=>{results=d;open=d.length>0})}else{open=false}"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+          <input type="hidden" name="patient_id" id="patient_id_input" required>
+          <div x-show="open" @click.away="open=false"
+            class="absolute z-10 w-full mt-1 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden">
+            <template x-for="p in results" :key="p.id">
+              <button type="button"
+                @click="search=p.name+' ('+p.patient_id+')'; document.getElementById('patient_id_input').value=p.id; open=false"
+                class="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 text-sm text-left">
+                <div
+                  class="w-8 h-8 bg-teal-100 rounded-full flex items-center justify-center text-teal-700 font-bold text-xs"
+                  x-text="p.name.charAt(0)"></div>
+                <div>
+                  <div class="font-medium text-gray-800" x-text="p.name"></div>
+                  <div class="text-xs text-gray-400" x-text="p.patient_id+' · '+p.phone"></div>
+                </div>
+              </button>
+            </template>
+          </div>
+        </div>
+        <p class="text-xs text-gray-400 mt-1">Or <a href="{{ url_for('patients.new') }}"
+            class="text-teal-600 hover:underline">register a new patient</a></p>
+        {% endif %}
+      </div>
+
+      <!-- Date + Treatment -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Visit Date</label>
+          <input type="date" name="date" value="{{ today }}" required
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Treatment Type</label>
+          <select name="treatment_id" @change="setTreatmentPrice($event.target.value)"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+            <option value="">Select treatment...</option>
+            {% for treatment in treatments %}
+            <option value="{{ treatment.id }}" data-price="{{ treatment.default_price }}">
+              {{ treatment.name }} — ₹{{ "%.0f"|format(treatment.default_price) }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <!-- Symptoms & Diagnosis -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Symptoms / Chief Complaint</label>
+          <textarea name="symptoms" rows="3"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none"
+            placeholder="Pain in upper right molar, sensitivity to cold..."></textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Diagnosis</label>
+          <textarea name="diagnosis" rows="3"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none"
+            placeholder="Deep caries involving pulp, tooth #16..."></textarea>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Treatment Performed</label>
+        <textarea name="treatment_performed" rows="2"
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none"
+          placeholder="Root canal treatment done on tooth #16, first sitting..."></textarea>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Clinical Notes</label>
+        <textarea name="notes" rows="2"
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none"
+          placeholder="Patient cooperative, no complications..."></textarea>
+      </div>
+
+      <!-- Prescription section -->
+      <div x-data="{ meds: [{ name: '', dosage: '', frequency: '', duration: '', instructions: '' }] }">
+        <div class="flex items-center justify-between mb-3">
+          <label class="text-sm font-medium text-gray-700">Prescription</label>
+          <button type="button"
+            @click="meds.push({ name: '', dosage: '', frequency: '', duration: '', instructions: '' })"
+            class="text-xs text-teal-600 hover:underline font-medium flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Add Medicine
+          </button>
+        </div>
+        <div class="space-y-3">
+          <template x-for="(med, idx) in meds" :key="idx">
+            <div class="bg-blue-50 rounded-xl p-4 relative">
+              <button type="button" @click="meds.splice(idx, 1)" x-show="meds.length > 1"
+                class="absolute top-3 right-3 text-gray-400 hover:text-red-500 text-lg leading-none">&times;</button>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div class="col-span-2 sm:col-span-1">
+                  <label class="text-xs font-medium text-gray-600 mb-1 block">Medicine Name</label>
+                  <input type="text" name="medicine_name[]" x-model="med.name"
+                    class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
+                    placeholder="e.g. Amoxicillin">
+                </div>
+                <div>
+                  <label class="text-xs font-medium text-gray-600 mb-1 block">Dosage</label>
+                  <input type="text" name="dosage[]" x-model="med.dosage"
+                    class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
+                    placeholder="500mg">
+                </div>
+                <div>
+                  <label class="text-xs font-medium text-gray-600 mb-1 block">Frequency</label>
+                  <select name="frequency[]" x-model="med.frequency"
+                    class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 bg-white">
+                    <option value="">Select</option>
+                    <option>Once daily</option>
+                    <option>Twice daily</option>
+                    <option>Three times daily</option>
+                    <option>Four times daily</option>
+                    <option>As needed (SOS)</option>
+                    <option>Before meals</option>
+                    <option>After meals</option>
+                    <option>At bedtime</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-xs font-medium text-gray-600 mb-1 block">Duration</label>
+                  <input type="text" name="duration[]" x-model="med.duration"
+                    class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
+                    placeholder="5 days">
+                </div>
+                <div class="col-span-2">
+                  <label class="text-xs font-medium text-gray-600 mb-1 block">Instructions</label>
+                  <input type="text" name="instructions[]" x-model="med.instructions"
+                    class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
+                    placeholder="Take with food, avoid alcohol...">
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- Payment section -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 bg-gray-50 rounded-xl p-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Treatment Cost (₹)</label>
+          <input type="number" name="cost" id="cost" step="0.01" min="0" value="0"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 font-semibold">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+          <select name="payment_method"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+            <option>Cash</option>
+            <option>UPI</option>
+            <option>Card</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Payment Status</label>
+          <select name="payment_status"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+            <option>Paid</option>
+            <option>Pending</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Follow-up -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Next Appointment Date</label>
+        <input type="date" name="next_appointment_date"
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 max-w-xs">
+        <p class="text-xs text-gray-400 mt-1">Leave blank if no follow-up needed</p>
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button type="submit"
+          class="bg-teal-600 text-white font-semibold px-6 py-2.5 rounded-xl hover:bg-teal-700 transition-colors">
+          Save Visit Record
+        </button>
+        <a href="{{ url_for('patients.view', patient_id=selected_patient.id) if selected_patient else url_for('patients.index') }}"
+          class="px-6 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 transition-colors font-medium text-sm">
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Auto-fill cost from treatment selection
+  document.querySelector('select[name="treatment_id"]')?.addEventListener('change', function () {
+    const option = this.options[this.selectedIndex];
+    const price = option.getAttribute('data-price');
+    if (price) document.getElementById('cost').value = parseFloat(price).toFixed(0);
+  });
+</script>
+{% endblock %}

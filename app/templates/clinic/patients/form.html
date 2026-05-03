@@ -1,0 +1,87 @@
+{% extends "clinic/base.html" %}
+{% block title %}{{ 'Edit' if patient else 'New' }} Patient — {{ clinic_name }}{% endblock %}
+{% block page_title %}{{ 'Edit Patient' if patient else 'New Patient' }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl">
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+    <h2 class="text-lg font-bold text-gray-800 mb-6">{{ 'Edit Patient Details' if patient else 'Register New Patient' }}</h2>
+
+    <form method="POST" class="space-y-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Full Name <span class="text-red-500">*</span></label>
+          <input type="text" name="name" value="{{ patient.name if patient else '' }}" required
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+            placeholder="Patient full name" autofocus>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number <span class="text-red-500">*</span></label>
+          <input type="tel" name="phone" value="{{ patient.phone if patient else '' }}" required
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+            placeholder="+91 98765 43210">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Age</label>
+          <input type="number" name="age" value="{{ patient.age if patient else '' }}" min="1" max="120"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+            placeholder="e.g. 35">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Gender</label>
+          <select name="gender"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+            <option value="">Select</option>
+            <option {% if patient and patient.gender == 'Male' %}selected{% endif %}>Male</option>
+            <option {% if patient and patient.gender == 'Female' %}selected{% endif %}>Female</option>
+            <option {% if patient and patient.gender == 'Other' %}selected{% endif %}>Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+          <input type="email" name="email" value="{{ patient.email if patient else '' }}"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+            placeholder="Optional">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Address</label>
+        <textarea name="address" rows="2"
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none"
+          placeholder="Full address (optional)">{{ patient.address if patient else '' }}</textarea>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Allergies</label>
+        <input type="text" name="allergies" value="{{ patient.allergies if patient else '' }}"
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+          placeholder="e.g. Penicillin, Aspirin, or None">
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Medical Notes</label>
+        <textarea name="medical_notes" rows="3"
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none"
+          placeholder="Diabetes, hypertension, medications, or any relevant medical history...">{{ patient.medical_notes if patient else '' }}</textarea>
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button type="submit"
+          class="bg-teal-600 text-white font-semibold px-6 py-2.5 rounded-xl hover:bg-teal-700 transition-colors">
+          {{ 'Update Patient' if patient else 'Register Patient' }}
+        </button>
+        <a href="{{ url_for('patients.view', patient_id=patient.id) if patient else url_for('patients.index') }}"
+          class="px-6 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 transition-colors font-medium text-sm">
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

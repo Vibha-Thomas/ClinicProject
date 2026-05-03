@@ -1,0 +1,160 @@
+{% extends "clinic/base.html" %}
+{% block title %}{{ patient.name }} — {{ clinic_name }}{% endblock %}
+{% block page_title %}Patient: {{ patient.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Patient header -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+    <div class="flex flex-col sm:flex-row gap-4 justify-between">
+      <div class="flex items-start gap-4">
+        <div class="w-16 h-16 rounded-2xl bg-teal-100 flex items-center justify-center text-teal-700 font-extrabold text-2xl flex-shrink-0">
+          {{ patient.name[0] }}
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-xl font-bold text-gray-800">{{ patient.name }}</h2>
+            <span class="bg-gray-100 text-gray-600 text-xs font-mono px-2 py-0.5 rounded-full">{{ patient.patient_id }}</span>
+          </div>
+          <div class="flex flex-wrap gap-3 mt-1 text-sm text-gray-500">
+            {% if patient.age %}
+            <span>{{ patient.age }} yrs{% if patient.gender %} · {{ patient.gender }}{% endif %}</span>
+            {% endif %}
+            <a href="tel:{{ patient.phone }}" class="text-teal-600 hover:underline">{{ patient.phone }}</a>
+            {% if patient.email %}
+              <a href="mailto:{{ patient.email }}" class="text-gray-400 hover:text-teal-600">{{ patient.email }}</a>
+            {% endif %}
+          </div>
+          {% if patient.allergies %}
+            <div class="mt-2">
+              <span class="bg-red-100 text-red-700 text-xs font-medium px-2 py-0.5 rounded-full">⚠ Allergies: {{ patient.allergies }}</span>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="flex gap-2 flex-wrap sm:flex-nowrap">
+        <a href="{{ url_for('visits.new', patient_id=patient.id) }}"
+          class="bg-teal-600 text-white font-medium px-4 py-2 rounded-xl hover:bg-teal-700 transition-colors text-sm flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          Add Visit
+        </a>
+        <a href="{{ url_for('patients.edit', patient_id=patient.id) }}"
+          class="border border-gray-300 text-gray-700 font-medium px-4 py-2 rounded-xl hover:bg-gray-50 transition-colors text-sm">Edit</a>
+        <form method="POST" action="{{ url_for('patients.delete', patient_id=patient.id) }}" onsubmit="return confirm('Archive this patient?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="border border-red-200 text-red-600 font-medium px-4 py-2 rounded-xl hover:bg-red-50 transition-colors text-sm">Archive</button>
+        </form>
+      </div>
+    </div>
+
+    {% if patient.address or patient.medical_notes %}
+    <div class="mt-5 pt-5 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+      {% if patient.address %}
+      <div>
+        <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Address</span>
+        <p class="text-gray-700 mt-1">{{ patient.address }}</p>
+      </div>
+      {% endif %}
+      {% if patient.medical_notes %}
+      <div>
+        <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Medical Notes</span>
+        <p class="text-gray-700 mt-1">{{ patient.medical_notes }}</p>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Stats -->
+  <div class="grid grid-cols-3 gap-4">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
+      <div class="text-2xl font-bold text-teal-600">{{ patient.total_visits }}</div>
+      <div class="text-xs text-gray-500 mt-1">Total Visits</div>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
+      <div class="text-2xl font-bold text-gray-800">₹{{ "%.0f"|format(total_paid) }}</div>
+      <div class="text-xs text-gray-500 mt-1">Total Paid</div>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
+      <div class="text-xs text-gray-500 mb-1">First Visit</div>
+      <div class="text-sm font-semibold text-gray-700">{{ patient.first_visit_date.strftime('%d %b %Y') }}</div>
+    </div>
+  </div>
+
+  <!-- Visit History -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+      <h3 class="font-semibold text-gray-800">Visit History</h3>
+      <a href="{{ url_for('visits.new', patient_id=patient.id) }}"
+        class="text-sm text-teal-600 hover:underline font-medium">+ New Visit</a>
+    </div>
+
+    {% if visits %}
+    <div class="divide-y divide-gray-100">
+      {% for visit in visits %}
+      <div class="p-5 hover:bg-gray-50 transition-colors">
+        <div class="flex items-start justify-between gap-3 flex-wrap">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-bold text-gray-800">{{ visit.date.strftime('%d %b %Y') }}</span>
+              <span class="bg-gray-100 text-gray-500 text-xs font-mono px-2 py-0.5 rounded">{{ visit.visit_id }}</span>
+              {% if visit.treatment_type %}
+                <span class="bg-teal-100 text-teal-700 text-xs font-medium px-2 py-0.5 rounded-full">{{ visit.treatment_type.name }}</span>
+              {% endif %}
+              <span class="text-xs px-2 py-0.5 rounded-full
+                {% if visit.payment_status == 'Paid' %}bg-green-100 text-green-700
+                {% else %}bg-yellow-100 text-yellow-700{% endif %}">
+                {{ visit.payment_status }}
+              </span>
+            </div>
+
+            {% if visit.symptoms %}
+            <p class="text-xs text-gray-500 mt-1"><strong>Symptoms:</strong> {{ visit.symptoms }}</p>
+            {% endif %}
+            {% if visit.diagnosis %}
+            <p class="text-xs text-gray-500"><strong>Diagnosis:</strong> {{ visit.diagnosis }}</p>
+            {% endif %}
+            {% if visit.treatment_performed %}
+            <p class="text-xs text-gray-600 mt-1"><strong>Treatment:</strong> {{ visit.treatment_performed }}</p>
+            {% endif %}
+
+            <!-- Prescriptions inline -->
+            {% set rxs = visit.prescriptions.all() %}
+            {% if rxs %}
+            <div class="mt-2 bg-blue-50 rounded-lg px-3 py-2">
+              <p class="text-xs font-medium text-blue-700 mb-1">Prescription:</p>
+              {% for rx in rxs %}
+              <p class="text-xs text-blue-600">• {{ rx.medicine_name }} {{ rx.dosage }} — {{ rx.frequency }}{% if rx.duration %} for {{ rx.duration }}{% endif %}{% if rx.instructions %} ({{ rx.instructions }}){% endif %}</p>
+              {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if visit.next_appointment_date %}
+            <p class="text-xs text-orange-600 mt-1">📅 Follow-up: {{ visit.next_appointment_date.strftime('%d %b %Y') }}</p>
+            {% endif %}
+          </div>
+
+          <div class="flex flex-col items-end gap-2">
+            <div class="text-base font-bold text-gray-800">₹{{ "%.0f"|format(visit.cost) }}</div>
+            <div class="text-xs text-gray-400">{{ visit.payment_method }}</div>
+            <div class="flex gap-2">
+              <a href="{{ url_for('visits.view', visit_id=visit.id) }}"
+                class="bg-gray-100 text-gray-600 px-2.5 py-1 rounded-lg text-xs hover:bg-gray-200 transition-colors">View</a>
+              <a href="{{ url_for('visits.edit', visit_id=visit.id) }}"
+                class="bg-teal-50 text-teal-600 px-2.5 py-1 rounded-lg text-xs hover:bg-teal-100 transition-colors">Edit</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="px-5 py-12 text-center text-gray-400 text-sm">
+      No visits recorded yet.
+      <a href="{{ url_for('visits.new', patient_id=patient.id) }}" class="text-teal-600 hover:underline ml-1">Add first visit</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

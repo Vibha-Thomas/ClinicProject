@@ -1,0 +1,59 @@
+{% extends "clinic/base.html" %}
+{% block title %}Treatments — {{ clinic_name }}{% endblock %}
+{% block page_title %}Treatment Types{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+  <div class="flex justify-between items-center">
+    <h2 class="text-xl font-bold text-gray-800">Treatment Catalogue</h2>
+    <a href="{{ url_for('treatments.new') }}"
+      class="bg-teal-600 text-white font-medium px-4 py-2 rounded-xl hover:bg-teal-700 transition-colors flex items-center gap-2 text-sm">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      Add Treatment
+    </a>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    {% if treatments %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide border-b border-gray-100">
+          <tr>
+            <th class="text-left px-5 py-3">Treatment</th>
+            <th class="text-left px-4 py-3 hidden sm:table-cell">Category</th>
+            <th class="text-left px-4 py-3 hidden md:table-cell">Description</th>
+            <th class="text-right px-5 py-3">Default Price</th>
+            <th class="text-right px-5 py-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for t in treatments %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-5 py-3.5 font-medium text-gray-800">{{ t.name }}</td>
+            <td class="px-4 py-3.5 text-gray-500 hidden sm:table-cell">{{ t.category or '—' }}</td>
+            <td class="px-4 py-3.5 text-gray-400 text-xs hidden md:table-cell">{{ t.description[:60] + '...' if t.description and t.description|length > 60 else t.description or '—' }}</td>
+            <td class="px-5 py-3.5 text-right font-semibold text-gray-800">₹{{ "%.0f"|format(t.default_price) }}</td>
+            <td class="px-5 py-3.5 text-right">
+              <div class="flex justify-end gap-2">
+                <a href="{{ url_for('treatments.edit', treatment_id=t.id) }}"
+                  class="bg-teal-50 text-teal-700 px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-teal-100 transition-colors">Edit</a>
+                <form method="POST" action="{{ url_for('treatments.delete', treatment_id=t.id) }}" onsubmit="return confirm('Archive this treatment?')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="border border-red-200 text-red-600 px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-red-50">Archive</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="px-5 py-12 text-center text-gray-400 text-sm">
+      No treatments added yet.
+      <a href="{{ url_for('treatments.new') }}" class="text-teal-600 hover:underline ml-1">Add first treatment</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

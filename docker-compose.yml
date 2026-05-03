@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=development
+      - SECRET_KEY=dev-docker-secret-key
+      - DATABASE_URL=postgresql://clinicuser:clinicpassword@db:5432/clinicdb
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+    command: gunicorn --bind 0.0.0.0:5000 --workers 2 --reload run:app
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: clinicdb
+      POSTGRES_USER: clinicuser
+      POSTGRES_PASSWORD: clinicpassword
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinicuser -d clinicdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "5432:5432"
+
+volumes:
+  postgres_data:

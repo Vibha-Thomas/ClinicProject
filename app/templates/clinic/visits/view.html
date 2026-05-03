@@ -1,0 +1,232 @@
+{% extends "clinic/base.html" %}
+{% block title %}Visit {{ visit.visit_id }} — {{ clinic_name }}{% endblock %}
+{% block page_title %}Visit {{ visit.visit_id }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl space-y-5">
+
+  <!-- Visit header -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+    <div class="flex justify-between items-start gap-3 flex-wrap">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap mb-1">
+          <span class="font-mono text-sm text-gray-400">{{ visit.visit_id }}</span>
+          {% if visit.treatment_type %}
+          <span class="bg-teal-100 text-teal-700 text-xs font-medium px-2 py-0.5 rounded-full">
+            {{ visit.treatment_type.name }}
+          </span>
+          {% endif %}
+          <span
+            class="text-xs px-2 py-0.5 rounded-full
+            {% if visit.payment_status == 'Paid' %}bg-green-100 text-green-700{% else %}bg-yellow-100 text-yellow-700{% endif %}">
+            {{ visit.payment_status }}
+          </span>
+          {% if visit.payment_method %}
+          <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">{{ visit.payment_method }}</span>
+          {% endif %}
+        </div>
+        <a href="{{ url_for('patients.view', patient_id=visit.patient_id) }}"
+          class="text-xl font-bold text-gray-800 hover:text-teal-600">{{ visit.patient.name }}</a>
+        <p class="text-gray-500 text-sm mt-0.5">{{ visit.date.strftime('%A, %d %B %Y') }}</p>
+        {% if visit.doctor %}
+        <p class="text-sm text-teal-600 mt-1 font-medium">{{ visit.doctor.name }} · {{ visit.doctor.specialization }}
+        </p>
+        {% endif %}
+      </div>
+      <div class="text-right">
+        <div class="text-2xl font-bold text-gray-800">₹{{ "%.0f"|format(visit.cost) }}</div>
+        <div class="flex gap-2 mt-3 justify-end flex-wrap">
+          <a href="{{ url_for('visits.edit', visit_id=visit.id) }}"
+            class="bg-teal-50 text-teal-700 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-teal-100 transition-colors">Edit</a>
+          <form method="POST" action="{{ url_for('visits.delete', visit_id=visit.id) }}"
+            onsubmit="return confirm('Delete this visit?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit"
+              class="border border-red-200 text-red-600 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-red-50">Delete</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clinical details -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4">
+    <h3 class="font-semibold text-gray-800 mb-2">Clinical Record</h3>
+
+    {% if visit.chief_complaint %}
+    <div>
+      <span class="text-xs font-medium text-gray-400 uppercase tracking-wide">Chief Complaint</span>
+      <p class="text-sm text-gray-700 mt-1 whitespace-pre-line">{{ visit.chief_complaint }}</p>
+    </div>
+    {% endif %}
+
+    {% if visit.on_examination %}
+    <div class="border-t border-gray-50 pt-4">
+      <span class="text-xs font-medium text-gray-400 uppercase tracking-wide">On Examination</span>
+      <p class="text-sm text-gray-700 mt-1 whitespace-pre-line">{{ visit.on_examination }}</p>
+    </div>
+    {% endif %}
+
+    {% if visit.diagnosis %}
+    <div class="border-t border-gray-50 pt-4">
+      <span class="text-xs font-medium text-gray-400 uppercase tracking-wide">Diagnosis</span>
+      <p class="text-sm text-gray-700 mt-1 whitespace-pre-line">{{ visit.diagnosis }}</p>
+    </div>
+    {% endif %}
+
+    {% if visit.treatment_plan %}
+    <div class="border-t border-gray-50 pt-4">
+      <span class="text-xs font-medium text-gray-400 uppercase tracking-wide">Treatment Plan</span>
+      <p class="text-sm text-gray-700 mt-1 whitespace-pre-line">{{ visit.treatment_plan }}</p>
+    </div>
+    {% endif %}
+
+    {% if visit.treatment_performed %}
+    <div class="border-t border-gray-50 pt-4">
+      <span class="text-xs font-medium text-gray-400 uppercase tracking-wide">Treatment Performed</span>
+      <p class="text-sm text-gray-700 mt-1 whitespace-pre-line">{{ visit.treatment_performed }}</p>
+    </div>
+    {% endif %}
+
+    {% if visit.notes %}
+    <div class="border-t border-gray-50 pt-4">
+      <span class="text-xs font-medium text-gray-400 uppercase tracking-wide">Notes</span>
+      <p class="text-sm text-gray-700 mt-1 whitespace-pre-line">{{ visit.notes }}</p>
+    </div>
+    {% endif %}
+
+    {% if not (visit.chief_complaint or visit.on_examination or visit.diagnosis or visit.treatment_plan or
+    visit.treatment_performed or visit.notes) %}
+    <p class="text-sm text-gray-400 text-center py-4">No clinical details recorded.</p>
+    {% endif %}
+
+    {% if visit.next_appointment_date %}
+    <div class="bg-orange-50 rounded-xl px-4 py-3 flex items-center gap-2 border-t border-gray-50 mt-2">
+      <svg class="w-4 h-4 text-orange-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+      <span class="text-sm text-orange-700 font-medium">Follow-up: {{ visit.next_appointment_date.strftime('%d %B %Y')
+        }}</span>
+      <a href="{{ url_for('appointments.new', patient_id=visit.patient_id) }}"
+        class="ml-auto text-xs text-orange-600 hover:underline font-medium">Schedule →</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Prescription -->
+  {% if prescriptions %}
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+    <h3 class="font-semibold text-gray-800 mb-4">Prescription</h3>
+    <div class="space-y-3">
+      {% for rx in prescriptions %}
+      <div class="bg-blue-50 rounded-xl p-4 flex gap-4">
+        <div
+          class="w-8 h-8 bg-blue-200 rounded-lg flex items-center justify-center text-blue-700 font-bold text-sm flex-shrink-0">
+          {{ loop.index }}</div>
+        <div class="flex-1">
+          <div class="font-semibold text-gray-800 text-sm">{{ rx.medicine_name }}</div>
+          <div class="text-sm text-gray-600 mt-0.5">
+            {{ rx.dosage }}{% if rx.frequency %} · {{ rx.frequency }}{% endif %}{% if rx.duration %} for {{ rx.duration
+            }}{% endif %}
+          </div>
+          {% if rx.instructions %}
+          <div class="text-xs text-gray-400 mt-1 italic">{{ rx.instructions }}</div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Files / X-rays -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-semibold text-gray-800">Files &amp; X-rays</h3>
+      <span class="text-xs text-gray-400">{{ files|length }} file(s)</span>
+    </div>
+
+    {% if files %}
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
+      {% for f in files %}
+      <div class="border border-gray-100 rounded-xl overflow-hidden group relative">
+        {% if f.mime_type and f.mime_type.startswith('image') %}
+        <img src="{{ url_for('files.view', file_id=f.id) }}" alt="{{ f.original_filename }}"
+          class="w-full h-28 object-cover">
+        {% else %}
+        <div class="w-full h-28 bg-gray-100 flex items-center justify-center">
+          <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+        {% endif %}
+        <div class="p-2">
+          <p class="text-xs text-gray-600 truncate font-medium">{{ f.original_filename }}</p>
+          <p class="text-xs text-gray-400">{{ f.file_type | title }}</p>
+          <div class="flex gap-2 mt-2">
+            <a href="{{ url_for('files.view', file_id=f.id) }}" target="_blank"
+              class="text-xs text-teal-600 hover:underline">View</a>
+            <a href="{{ url_for('files.download', file_id=f.id) }}"
+              class="text-xs text-blue-600 hover:underline">Download</a>
+            <form method="POST" action="{{ url_for('files.delete', file_id=f.id) }}" class="inline"
+              onsubmit="return confirm('Delete this file?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="text-xs text-red-400 hover:text-red-600">Delete</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-gray-400 mb-4">No files uploaded yet.</p>
+    {% endif %}
+
+    <!-- Upload form -->
+    <form method="POST" action="{{ url_for('files.upload', visit_id=visit.id) }}" enctype="multipart/form-data"
+      class="border border-dashed border-gray-200 rounded-xl p-4 bg-gray-50">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="flex flex-wrap gap-3 items-center">
+        <div class="flex-1 min-w-0">
+          <label class="block text-xs font-medium text-gray-500 mb-1">Upload X-ray / Photo / Scan</label>
+          <input type="file" name="files" multiple accept="image/*,.pdf,.dcm"
+            class="block w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Type</label>
+          <select name="file_type"
+            class="border border-gray-200 rounded-lg px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-400">
+            <option value="xray">X-ray</option>
+            <option value="photo">Photo</option>
+            <option value="scan">Scan</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <button type="submit"
+          class="bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-teal-700 transition-colors mt-4">
+          Upload
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Actions -->
+  <div class="flex gap-3 flex-wrap">
+    <a href="{{ url_for('patients.view', patient_id=visit.patient_id) }}"
+      class="bg-gray-100 text-gray-700 font-medium px-4 py-2 rounded-xl hover:bg-gray-200 transition-colors text-sm">
+      ← Back to Patient
+    </a>
+    <a href="{{ url_for('visits.new', patient_id=visit.patient_id) }}"
+      class="bg-teal-600 text-white font-medium px-4 py-2 rounded-xl hover:bg-teal-700 transition-colors text-sm">
+      + New Visit
+    </a>
+    <a href="{{ url_for('appointments.new', patient_id=visit.patient_id) }}"
+      class="border border-teal-200 text-teal-700 font-medium px-4 py-2 rounded-xl hover:bg-teal-50 transition-colors text-sm">
+      + Schedule Appointment
+    </a>
+  </div>
+
+</div>
+{% endblock %}

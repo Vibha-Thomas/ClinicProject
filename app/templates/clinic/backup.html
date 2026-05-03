@@ -1,0 +1,87 @@
+{% extends "clinic/base.html" %}
+{% block title %}Backup — {{ clinic_name }}{% endblock %}
+{% block page_title %}Database Backup{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl space-y-5">
+
+    <!-- Create backup card -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <div class="flex items-start justify-between flex-wrap gap-4">
+            <div>
+                <h2 class="text-lg font-bold text-gray-800">Create Backup</h2>
+                <p class="text-sm text-gray-500 mt-1">
+                    Exports and compresses the full database into <code
+                        class="bg-gray-100 text-gray-700 px-1 rounded text-xs">/backups/</code>.
+                    Backups also run automatically every day.
+                </p>
+            </div>
+            <form method="POST" action="{{ url_for('backup.create') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit"
+                    class="bg-teal-600 text-white px-5 py-2.5 rounded-xl font-medium text-sm hover:bg-teal-700 transition-colors flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    Create Backup Now
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Backup list -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <h3 class="font-semibold text-gray-800">Saved Backups</h3>
+            <span class="text-xs text-gray-400">{{ backups|length }} file(s)</span>
+        </div>
+
+        {% if backups %}
+        <div class="divide-y divide-gray-50">
+            {% for backup in backups %}
+            <div class="flex items-center gap-4 px-6 py-3.5 hover:bg-gray-50 transition-colors">
+                <div class="w-9 h-9 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                    </svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="text-sm font-medium text-gray-800 truncate">{{ backup.filename }}</div>
+                    <div class="text-xs text-gray-400">
+                        {{ backup.created.strftime('%d %b %Y at %I:%M %p') if backup.created else '' }}
+                        {% if backup.size_display %} · {{ backup.size_display }}{% endif %}
+                    </div>
+                </div>
+                <a href="{{ url_for('backup.download', filename=backup.filename) }}"
+                    class="bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-gray-200 transition-colors flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Download
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="px-6 py-12 text-center text-gray-400 text-sm">
+            No backups yet. Click "Create Backup Now" to create one.
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Info -->
+    <div class="bg-blue-50 rounded-2xl p-5 border border-blue-100">
+        <h4 class="text-sm font-semibold text-blue-800 mb-2">Backup Tips</h4>
+        <ul class="text-sm text-blue-600 space-y-1">
+            <li>• Keep at least 3 recent backups before deleting old ones.</li>
+            <li>• Copy backups to an external drive or cloud storage regularly.</li>
+            <li>• Backups are stored in <code class="bg-blue-100 px-1 rounded text-xs">/backups/</code> as <code
+                    class="bg-blue-100 px-1 rounded text-xs">.gz</code> files.</li>
+        </ul>
+    </div>
+
+</div>
+{% endblock %}

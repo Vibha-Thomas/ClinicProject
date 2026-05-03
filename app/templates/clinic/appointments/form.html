@@ -1,0 +1,113 @@
+{% extends "clinic/base.html" %}
+{% block title %}New Appointment — {{ clinic_name }}{% endblock %}
+{% block page_title %}New Appointment{% endblock %}
+
+{% block content %}
+<div class="max-w-xl">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-lg font-bold text-gray-800 mb-5">Schedule Appointment</h2>
+
+        <form method="POST" class="space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <!-- Patient -->
+            <div x-data="{
+        q: '{{ selected_patient.name if selected_patient else '' }}',
+        pid: '{{ selected_patient.id if selected_patient else '' }}',
+        results: [],
+        open: false,
+        choose(p) { this.q = p.name; this.pid = p.id; this.open = false; }
+      }">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Patient <span
+                        class="text-red-500">*</span></label>
+                <input type="hidden" name="patient_id" :value="pid">
+                <div class="relative">
+                    <input type="text" x-model="q" @input.debounce.250="
+            if(q.length >= 2) {
+              fetch('/clinic/patients/search-api?q=' + encodeURIComponent(q))
+                .then(r => r.json())
+                .then(d => { results = d; open = d.length > 0 });
+            } else { open = false }
+          " @keydown.escape="open = false" placeholder="Type patient name or ID..."
+                        class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+                    <div x-show="open" @click.away="open = false"
+                        class="absolute z-10 mt-1 w-full bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden">
+                        <template x-for="p in results" :key="p.id">
+                            <div @click="choose(p)"
+                                class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer text-sm">
+                                <div class="w-7 h-7 bg-teal-100 rounded-full flex items-center justify-center text-teal-600 font-bold text-xs flex-shrink-0"
+                                    x-text="p.name.charAt(0)"></div>
+                                <div>
+                                    <div class="font-medium text-gray-800" x-text="p.name"></div>
+                                    <div class="text-xs text-gray-400" x-text="p.patient_id + ' · ' + p.phone"></div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-400 mt-1">Or <a href="{{ url_for('patients.new') }}"
+                        class="text-teal-600 hover:underline">register a new patient</a> first.</p>
+            </div>
+
+            <!-- Date -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Date <span
+                        class="text-red-500">*</span></label>
+                <input type="date" name="date" required min="{{ today }}" value="{{ today }}"
+                    class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+            </div>
+
+            <!-- Time -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Time Slot</label>
+                <select name="time"
+                    class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+                    <option value="">— Select time —</option>
+                    {% for slot in time_slots %}
+                    <option value="{{ slot }}">{{ slot }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Doctor -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Doctor</label>
+                <select name="doctor_id"
+                    class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+                    <option value="">— Select doctor —</option>
+                    {% for doc in doctors %}
+                    <option value="{{ doc.id }}" {% if doc.is_default %} selected{% endif %}>
+                        {{ doc.name }}{% if doc.specialization %} ({{ doc.specialization }}){% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Reason -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Reason / Complaint</label>
+                <input type="text" name="reason" placeholder="e.g. Toothache, Routine checkup, Follow-up"
+                    class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+            </div>
+
+            <!-- Notes -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                <textarea name="notes" rows="2" placeholder="Any extra instructions or reminders..."
+                    class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none"></textarea>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button type="submit"
+                    class="bg-teal-600 text-white px-6 py-2.5 rounded-xl font-medium text-sm hover:bg-teal-700 transition-colors">
+                    Schedule Appointment
+                </button>
+                <a href="{{ url_for('appointments.index') }}"
+                    class="bg-gray-100 text-gray-700 px-5 py-2.5 rounded-xl font-medium text-sm hover:bg-gray-200 transition-colors">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "clinic/base.html" %}
+{% block title %}{{ 'Edit' if treatment else 'New' }} Treatment — {{ clinic_name }}{% endblock %}
+{% block page_title %}{{ 'Edit Treatment' if treatment else 'New Treatment' }}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg">
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+    <h2 class="text-lg font-bold text-gray-800 mb-6">{{ 'Edit Treatment' if treatment else 'Add Treatment Type' }}</h2>
+    <form method="POST" class="space-y-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Treatment Name <span class="text-red-500">*</span></label>
+        <input type="text" name="name" value="{{ treatment.name if treatment else '' }}" required autofocus
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+          placeholder="e.g. Root Canal Treatment">
+      </div>
+
+      <div class="grid grid-cols-2 gap-5">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+          <select name="category"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+            {% for cat in ['General', 'Cosmetic', 'Surgical', 'Orthodontics', 'Pediatric', 'Preventive', 'Restorative'] %}
+            <option {% if treatment and treatment.category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Default Price (₹)</label>
+          <input type="number" name="default_price" value="{{ treatment.default_price if treatment else 0 }}" step="50" min="0"
+            class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 font-semibold"
+            placeholder="0">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+        <textarea name="description" rows="3"
+          class="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none"
+          placeholder="Brief description of this treatment...">{{ treatment.description if treatment else '' }}</textarea>
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="bg-teal-600 text-white font-semibold px-6 py-2.5 rounded-xl hover:bg-teal-700 transition-colors">
+          {{ 'Update' if treatment else 'Add Treatment' }}
+        </button>
+        <a href="{{ url_for('treatments.index') }}" class="px-6 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 text-sm font-medium">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

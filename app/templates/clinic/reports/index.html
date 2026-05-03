@@ -1,0 +1,159 @@
+{% extends "clinic/base.html" %}
+{% block title %}Reports — {{ clinic_name }}{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header + filter -->
+  <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+    <h2 class="text-xl font-bold text-gray-800">Annual Report — {{ year }}</h2>
+    <div class="flex gap-2 flex-wrap">
+      <form method="GET" class="flex gap-2">
+        <select name="year" class="border border-gray-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 bg-white">
+          {% for y in years %}
+          <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-teal-700">View</button>
+      </form>
+      <a href="{{ url_for('reports.export_annual_csv', year=year) }}"
+        class="border border-gray-300 text-gray-600 px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-50 flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        Export CSV
+      </a>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="bg-green-50 border border-green-200 rounded-2xl p-5">
+      <p class="text-sm text-green-700 font-medium">Annual Income</p>
+      <p class="text-3xl font-bold text-green-700 mt-1">₹{{ "%.0f"|format(annual_income) }}</p>
+    </div>
+    <div class="bg-red-50 border border-red-200 rounded-2xl p-5">
+      <p class="text-sm text-red-700 font-medium">Annual Expenses</p>
+      <p class="text-3xl font-bold text-red-700 mt-1">₹{{ "%.0f"|format(annual_expenses) }}</p>
+    </div>
+    <div class="{% if annual_profit >= 0 %}bg-teal-50 border-teal-200{% else %}bg-red-50 border-red-200{% endif %} border rounded-2xl p-5">
+      <p class="text-sm {% if annual_profit >= 0 %}text-teal-700{% else %}text-red-700{% endif %} font-medium">Net Profit</p>
+      <p class="text-3xl font-bold {% if annual_profit >= 0 %}text-teal-700{% else %}text-red-700{% endif %} mt-1">₹{{ "%.0f"|format(annual_profit) }}</p>
+    </div>
+  </div>
+
+  <!-- Monthly chart -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+    <h3 class="font-semibold text-gray-800 mb-4">Monthly Breakdown</h3>
+    <canvas id="annualChart" height="120"></canvas>
+  </div>
+
+  <!-- Monthly table -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="px-5 py-4 border-b border-gray-100">
+      <h3 class="font-semibold text-gray-800">Month-by-Month</h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide border-b border-gray-100">
+          <tr>
+            <th class="text-left px-5 py-3">Month</th>
+            <th class="text-right px-4 py-3">Income</th>
+            <th class="text-right px-4 py-3">Expenses</th>
+            <th class="text-right px-5 py-3">Net Profit</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for row in monthly_data %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-5 py-3">{{ row.month }}</td>
+            <td class="px-4 py-3 text-right text-green-700 font-medium">₹{{ "%.2f"|format(row.income) }}</td>
+            <td class="px-4 py-3 text-right text-red-600">₹{{ "%.2f"|format(row.expenses) }}</td>
+            <td class="px-5 py-3 text-right font-bold {% if row.profit >= 0 %}text-teal-700{% else %}text-red-700{% endif %}">
+              ₹{{ "%.2f"|format(row.profit) }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot class="bg-gray-50 border-t border-gray-200">
+          <tr>
+            <td class="px-5 py-3 font-semibold text-gray-700">Total</td>
+            <td class="px-4 py-3 text-right font-bold text-green-700">₹{{ "%.2f"|format(annual_income) }}</td>
+            <td class="px-4 py-3 text-right font-bold text-red-700">₹{{ "%.2f"|format(annual_expenses) }}</td>
+            <td class="px-5 py-3 text-right font-bold {% if annual_profit >= 0 %}text-teal-700{% else %}text-red-700{% endif %} text-base">₹{{ "%.2f"|format(annual_profit) }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- Treatment frequency & top patients -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-800">Most Common Treatments ({{ year }})</h3>
+      </div>
+      {% if treatment_freq %}
+      <div class="p-5 space-y-3">
+        {% for name, count in treatment_freq %}
+        <div class="flex items-center gap-3">
+          <div class="text-sm text-gray-700 w-32 truncate">{{ name }}</div>
+          <div class="flex-1 bg-gray-100 rounded-full h-2">
+            <div class="bg-teal-500 rounded-full h-2" style="width: {{ (count / treatment_freq[0][1] * 100)|round }}%"></div>
+          </div>
+          <div class="text-sm font-semibold text-gray-700 w-8 text-right">{{ count }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="px-5 py-8 text-center text-gray-400 text-sm">No visit data for {{ year }}</div>
+      {% endif %}
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100">
+        <h3 class="font-semibold text-gray-800">Most Frequent Patients ({{ year }})</h3>
+      </div>
+      {% if top_patients %}
+      <div class="divide-y divide-gray-100">
+        {% for name, pid, count in top_patients %}
+        <div class="flex items-center gap-3 px-5 py-3">
+          <div class="w-8 h-8 bg-teal-100 rounded-full flex items-center justify-center text-teal-700 font-bold text-sm flex-shrink-0">{{ name[0] }}</div>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-medium text-gray-800 truncate">{{ name }}</div>
+            <div class="text-xs text-gray-400">{{ pid }}</div>
+          </div>
+          <span class="bg-blue-100 text-blue-700 text-xs font-medium px-2 py-0.5 rounded-full">{{ count }} visits</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="px-5 py-8 text-center text-gray-400 text-sm">No visit data for {{ year }}</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+new Chart(document.getElementById('annualChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ monthly_data | map(attribute='month') | list | tojson }},
+    datasets: [
+      { label: 'Income', data: {{ monthly_data | map(attribute='income') | list | tojson }}, backgroundColor: 'rgba(20,184,166,0.8)', borderRadius: 5 },
+      { label: 'Expenses', data: {{ monthly_data | map(attribute='expenses') | list | tojson }}, backgroundColor: 'rgba(239,68,68,0.6)', borderRadius: 5 },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: { y: { beginAtZero: true, ticks: { callback: v => '₹' + v.toLocaleString('en-IN') } } }
+  }
+});
+</script>
+{% endblock %}
