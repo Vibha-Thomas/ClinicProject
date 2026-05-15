@@ -2,23 +2,29 @@
 """
 init_db.py — One-shot database initialisation for Maruthi Dental Clinic.
 
-Run this once on a fresh install:
+Run once on a fresh install:
     python init_db.py
+
+Flags:
+    --auto          Non-interactive mode (uses ADMIN_PASSWORD env var or
+                    defaults to 'admin123').  Used by the desktop launcher
+                    on first run.
 
 It will:
   1. Create all database tables
-  2. Seed the default doctor (Dr. Susan Alex Thomas)
+  2. Seed Dr. Susan Alex Thomas as the default doctor
   3. Create the admin user account
 """
 
 import os
 import sys
 import getpass
+import argparse
+from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
 
-# Ensure we can import the app
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app import create_app, db
@@ -27,16 +33,28 @@ from app.models.doctor import Doctor
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Initialise Maruthi Dental Clinic database")
+    parser.add_argument(
+        "--auto",
+        action="store_true",
+        help="Non-interactive: use ADMIN_PASSWORD env var (default: admin123)",
+    )
+    parser.add_argument(
+        "--config",
+        default=os.environ.get("FLASK_ENV", "default"),
+        help="Config profile: development | desktop (default: development)",
+    )
+    args = parser.parse_args()
+
     print("\n🦷  Maruthi Dental Clinic — Database Initialisation\n")
     print("=" * 50)
 
-    app = create_app()
+    app = create_app(args.config)
 
     with app.app_context():
-        # 1. Create tables / Run migrations
-        print("→ Running database migrations...", end=" ", flush=True)
-        from flask_migrate import upgrade
-        upgrade()
+        # 1. Create tables
+        print("→ Creating database tables...", end=" ", flush=True)
+        db.create_all()
         print("done.")
 
         # 2. Seed default doctor
@@ -59,9 +77,10 @@ def main():
         if existing_admin:
             print("→ Admin user already exists. Skipping.")
         else:
-            # Try env var first (for automated setups / Docker)
-            password = os.environ.get("ADMIN_PASSWORD", "")
-            if not password:
+            if args.auto:
+                password = os.environ.get("ADMIN_PASSWORD", "admin123")
+                print(f"→ Auto mode: admin password set to '{password}'")
+            else:
                 print("\n→ Create admin account")
                 password = getpass.getpass("  Admin password: ").strip()
                 confirm = getpass.getpass("  Confirm password: ").strip()
@@ -72,21 +91,28 @@ def main():
                     print("\n✗ Password must be at least 6 characters. Aborting.")
                     sys.exit(1)
 
-            admin = User(username="admin", email="nimmy.pradeep@gmail.com", role="admin")
+            admin_email = os.environ.get("CLINIC_EMAIL") or os.environ.get("DENTIST_EMAIL") or "admin@maruthidental.local"
+            admin = User(
+                username="admin",
+                email=admin_email,
+                role="admin",
+                must_change_password=args.auto,  # force change on first login if auto-created
+            )
             admin.set_password(password)
             db.session.add(admin)
             db.session.commit()
             print("→ Admin user created (username: admin)")
 
         # 4. Ensure directories exist
-        from pathlib import Path
         Path(app.config["UPLOAD_DIR"]).mkdir(parents=True, exist_ok=True)
         Path(app.config["BACKUP_DIR"]).mkdir(parents=True, exist_ok=True)
+        Path(app.config["LOG_DIR"]).mkdir(parents=True, exist_ok=True)
         print("→ Storage directories ready.")
 
         print("\n✅  Initialisation complete!\n")
-        print("  Run the app with:  python run.py")
-        print("  Login at:          http://127.0.0.1:5000\n")
+        if not args.auto:
+            print("  Run the app with:  python run.py")
+            print("  Login at:          http://127.0.0.1:5000\n")
 
 
 if __name__ == "__main__":

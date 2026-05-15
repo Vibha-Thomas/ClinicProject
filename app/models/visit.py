@@ -27,6 +27,7 @@ class Visit(db.Model):
     payment_status = db.Column(db.String(20), default="Paid")  # Paid/Pending
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    is_deleted = db.Column(db.Boolean, default=False)
 
     # Relationships
     patient = db.relationship("Patient", back_populates="visits")

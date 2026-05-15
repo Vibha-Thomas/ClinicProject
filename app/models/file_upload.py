@@ -1,6 +1,14 @@
 from datetime import datetime
 from app import db
 
+FILE_CATEGORIES = {
+    "xray": "X-ray",
+    "prescription": "Prescription",
+    "lab_report": "Lab Report",
+    "treatment_photo": "Treatment Photo",
+    "other": "Other",
+}
+
 
 class FileUpload(db.Model):
     __tablename__ = "file_uploads"
@@ -12,13 +20,22 @@ class FileUpload(db.Model):
     original_filename = db.Column(db.String(255), nullable=False)
     stored_filename = db.Column(db.String(255), nullable=False)
     file_path = db.Column(db.String(500), nullable=False)
-    file_type = db.Column(db.String(20), default="other")  # xray, photo, scan, other
+
+    # file_type is legacy; file_category is the new preferred field
+    file_type = db.Column(db.String(20), default="other")
+    file_category = db.Column(db.String(30), default="other")  # xray, prescription, lab_report, treatment_photo, other
+
     file_size = db.Column(db.Integer, default=0)  # bytes
     mime_type = db.Column(db.String(100))
     upload_date = db.Column(db.DateTime, default=datetime.utcnow)
+    is_deleted = db.Column(db.Boolean, default=False)
 
     def __repr__(self):
         return f"<FileUpload {self.original_filename}>"
+
+    @property
+    def category_display(self):
+        return FILE_CATEGORIES.get(self.file_category, "Other")
 
     @property
     def size_display(self):
@@ -32,6 +49,10 @@ class FileUpload(db.Model):
     @property
     def is_image(self):
         return self.mime_type and self.mime_type.startswith("image/")
+
+    @property
+    def is_pdf(self):
+        return self.mime_type == "application/pdf"
 
     @staticmethod
     def generate_file_id():

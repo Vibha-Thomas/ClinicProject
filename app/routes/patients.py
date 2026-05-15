@@ -16,7 +16,7 @@ def index():
     search = request.args.get("q", "").strip()
     page = request.args.get("page", 1, type=int)
 
-    query = Patient.query.filter_by(is_active=True)
+    query = Patient.query.filter_by(is_active=True, is_deleted=False)
     if search:
         query = query.filter(
             db.or_(
@@ -99,9 +99,10 @@ def edit(patient_id):
 @login_required
 def delete(patient_id):
     patient = Patient.query.get_or_404(patient_id)
+    patient.is_deleted = True
     patient.is_active = False
     db.session.commit()
-    flash(f"Patient {patient.name} has been archived.", "info")
+    flash(f"Patient {patient.name} has been archived. You can restore them from Admin → Deleted Records.", "info")
     return redirect(url_for("patients.index"))
 
 

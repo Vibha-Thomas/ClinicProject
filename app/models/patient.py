@@ -18,6 +18,7 @@ class Patient(db.Model):
     first_visit_date = db.Column(db.Date, default=date.today)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     is_active = db.Column(db.Boolean, default=True)
+    is_deleted = db.Column(db.Boolean, default=False)
 
     # Relationships
     visits = db.relationship("Visit", back_populates="patient", lazy="dynamic", cascade="all, delete-orphan")

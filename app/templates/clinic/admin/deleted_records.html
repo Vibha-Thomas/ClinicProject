@@ -1,0 +1,98 @@
+{% extends "clinic/base.html" %}
+{% block title %}Deleted Records — Admin{% endblock %}
+
+{% block content %}
+<div class="p-6 max-w-5xl mx-auto">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">🗂️ Deleted Records</h1>
+    <p class="text-gray-500 text-sm mt-1">Records shown here are soft-deleted and can be restored safely.</p>
+  </div>
+
+  <!-- Deleted Patients -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-6">
+    <div class="px-6 py-4 border-b border-gray-100">
+      <h2 class="text-lg font-semibold text-gray-800">👤 Deleted Patients</h2>
+    </div>
+    {% if deleted_patients %}
+    <div class="divide-y divide-gray-50">
+      {% for p in deleted_patients %}
+      <div class="px-6 py-4 flex items-center justify-between">
+        <div>
+          <p class="font-medium text-gray-800">{{ p.name }}</p>
+          <p class="text-sm text-gray-500">{{ p.patient_id }} · {{ p.phone }}</p>
+        </div>
+        <form method="POST" action="{{ url_for('admin.restore_patient', patient_id=p.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit"
+            class="px-4 py-2 bg-teal-600 text-white text-sm rounded-lg hover:bg-teal-700 transition-colors font-medium">
+            Restore
+          </button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="px-6 py-6 text-gray-400 text-sm">No deleted patients.</p>
+    {% endif %}
+  </div>
+
+  <!-- Deleted Visits -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-6">
+    <div class="px-6 py-4 border-b border-gray-100">
+      <h2 class="text-lg font-semibold text-gray-800">📋 Deleted Visits</h2>
+    </div>
+    {% if deleted_visits %}
+    <div class="divide-y divide-gray-50">
+      {% for v in deleted_visits %}
+      <div class="px-6 py-4 flex items-center justify-between">
+        <div>
+          <p class="font-medium text-gray-800">{{ v.visit_id }} — {{ v.patient.name if v.patient else '—' }}</p>
+          <p class="text-sm text-gray-500">{{ v.date.strftime('%d %b %Y') }} · {{ v.chief_complaint or 'No complaint recorded' }}</p>
+        </div>
+        <form method="POST" action="{{ url_for('admin.restore_visit', visit_id=v.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit"
+            class="px-4 py-2 bg-teal-600 text-white text-sm rounded-lg hover:bg-teal-700 transition-colors font-medium">
+            Restore
+          </button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="px-6 py-6 text-gray-400 text-sm">No deleted visits.</p>
+    {% endif %}
+  </div>
+
+  <!-- Deleted Files -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100">
+    <div class="px-6 py-4 border-b border-gray-100">
+      <h2 class="text-lg font-semibold text-gray-800">📁 Deleted Files</h2>
+    </div>
+    {% if deleted_files %}
+    <div class="divide-y divide-gray-50">
+      {% for f in deleted_files %}
+      <div class="px-6 py-4 flex items-center justify-between">
+        <div>
+          <p class="font-medium text-gray-800">{{ f.original_filename }}</p>
+          <p class="text-sm text-gray-500">
+            {{ f.category_display }} · {{ f.size_display }} ·
+            Patient ID {{ f.patient_id }}
+          </p>
+        </div>
+        <form method="POST" action="{{ url_for('admin.restore_file', file_id=f.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit"
+            class="px-4 py-2 bg-teal-600 text-white text-sm rounded-lg hover:bg-teal-700 transition-colors font-medium">
+            Restore
+          </button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="px-6 py-6 text-gray-400 text-sm">No deleted files.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

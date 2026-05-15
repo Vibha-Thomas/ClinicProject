@@ -1,217 +1,150 @@
-# Maruthi Dental Clinic — Management System
+# Maruthi Dental Clinic — Local Desktop Management System
 
-A private, production-ready clinic management dashboard for daily use at **Maruthi Dental Clinic**, Bangalore. Built with Flask + SQLAlchemy. Replaces paper records with a fast digital system for patient tracking, visit records, imaging, appointments, income/expenses, tax estimation, and AI-assisted history summaries.
+A private, **offline-first** clinic management desktop application for **Maruthi Dental Clinic**, Bangalore.
+
+> **For the dentist**: See [INSTALL_GUIDE.md](INSTALL_GUIDE.md) instead of this file.
 
 ---
 
-## Quick Start
+## Overview
 
-### 1. Clone & Set Up Environment
+| Item | Detail |
+|------|--------|
+| **Type** | Local Windows desktop application |
+| **Database** | SQLite with WAL mode (clinic.db) |
+| **Stack** | Flask · SQLAlchemy · Jinja2 · TailwindCSS · Alpine.js |
+| **Launcher** | `MaruthiDentalClinic.exe` (double-click to start) |
+| **Port** | http://127.0.0.1:5000 |
+| **Backups** | backups/ (gzip, optional encrypted) |
+| **Uploads** | uploads/patients/{patient_id}/ |
 
-```bash
-git clone <repo-url>
-cd ClinicProject
+---
 
-# Create & activate virtual environment
+## Developer Setup (from source)
+
+```powershell
+# 1. Create virtual environment
 python -m venv venv
-# Windows:
 venv\Scripts\activate
-# macOS / Linux:
-source venv/bin/activate
 
+# 2. Install dependencies
 pip install -r requirements.txt
-```
 
-### 2. Configure Environment
+# 3. Copy env file
+copy .env.example .env
+# Edit .env as needed
 
-Copy the example env file and fill in your settings:
-
-```bash
-copy .env.example .env   # Windows
-# or
-cp .env.example .env     # macOS/Linux
-```
-
-Edit `.env` — see the [Environment Variables](#environment-variables) section below.
-
-### 3. Initialise the Database
-
-Run once on a fresh install:
-
-```bash
+# 4. Initialise database (first time)
 python init_db.py
-```
 
-This will:
-- Create all database tables (empty — no dummy data)
-- Seed **Dr. Susan Alex Thomas** as the default doctor
-- Create the **admin** user account (you'll be prompted for a password)
-
-### 4. Run
-
-```bash
+# 5. Run development server
 python run.py
+# App opens at http://127.0.0.1:5000
 ```
 
-Open your browser at **http://127.0.0.1:5000** and log in with `admin`.
+---
+
+## Building the EXE
+
+```powershell
+# From the project root, with venv active:
+build_exe.bat
+```
+
+Output is in `dist\MaruthiDentalClinic\`. Copy that entire folder to the clinic PC.
+
+**Requirements for building:**
+- Python 3.11+
+- `venv` created and requirements installed
+- `clinic.ico` present in project root
+
+---
+
+## Running as Desktop App (development)
+
+```powershell
+python main.py
+```
+
+This starts Flask in a background thread and opens the browser automatically — same behaviour as the EXE.
+
+---
+
+## First-Run Behaviour
+
+On first launch, if `clinic.db` does not exist:
+1. `init_db.py --auto` runs automatically
+2. Admin user is created with password `admin123`
+3. A **forced password change** is required on first login
+4. The default doctor (Dr. Susan Alex Thomas) is seeded
+
+---
+
+## Architecture
+
+### Entry Points
+| File | Purpose |
+|------|---------|
+| `main.py` | Desktop launcher — starts Flask + opens browser + tray icon |
+| `run.py` | Dev server (Werkzeug, debug mode) |
+| `init_db.py` | One-time DB init (supports `--auto` flag) |
+| `build_exe.bat` | PyInstaller build script |
+
+### Blueprints
+| Blueprint | URL Prefix |
+|-----------|-----------|
+| auth | `/auth` |
+| dashboard | `/clinic` |
+| patients | `/clinic/patients` |
+| visits | `/clinic/visits` |
+| income | `/clinic/income` |
+| expenses | `/clinic/expenses` |
+| treatments | `/clinic/treatments` |
+| appointments | `/clinic/appointments` |
+| doctors | `/clinic/doctors` |
+| files | `/clinic/files` |
+| backup | `/clinic/backup` |
+| reports | `/clinic/reports` |
+| tax | `/clinic/tax` |
+| admin | `/clinic/admin` |
+
+### Data Safety
+- **Soft delete only** — patients, visits, files are never hard-deleted
+- Restore via Admin → Deleted Records
+- Backups run daily at 2 AM via APScheduler
+- SQLite WAL mode enabled for reliability
+- Pre-upgrade backup auto-created before migrations
 
 ---
 
 ## Environment Variables
 
-Copy `.env.example` to `.env` and configure:
-
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `SECRET_KEY` | ✅ | *(change this!)* | Flask session secret — use a long random string |
-| `DATABASE_URL` | — | SQLite `clinic.db` | PostgreSQL URL for production |
-| `ADMIN_PASSWORD` | — | *(prompt)* | Admin password for `init_db.py` (Docker / CI) |
-| `CLINIC_NAME` | — | Maruthi Dental Clinic | Displayed in header |
-| `CLINIC_DOCTOR` | — | Dr. Susan Alex Thomas | Default doctor name |
-| `CLINIC_PHONE` | — | +91 9738539933 | Displayed in header |
-| `CLINIC_EMAIL` | — | — | Clinic email |
-| `CLINIC_ADDRESS` | — | Bangalore address | Displayed in header |
-| `UPLOAD_DIR` | — | `./uploads` | Where patient files are stored |
-| `BACKUP_DIR` | — | `./backups` | Where database backups are stored |
-
-### WhatsApp Appointment Notifications (Twilio)
-
-| Variable | Description |
-|---|---|
-| `TWILIO_ACCOUNT_SID` | From your Twilio console |
-| `TWILIO_AUTH_TOKEN` | From your Twilio console |
-| `TWILIO_WHATSAPP_FROM` | Twilio sandbox number (e.g. `whatsapp:+14155238886`) |
-| `DENTIST_WHATSAPP` | Dentist's WhatsApp number (e.g. `whatsapp:+919738539933`) |
-
-To enable:
-1. Create a free Twilio account at [twilio.com](https://www.twilio.com)
-2. Join the WhatsApp sandbox
-3. Fill in the four variables above
-4. WhatsApp messages are sent automatically when an appointment is created
-
-### Email Notifications (SMTP)
-
-| Variable | Description |
-|---|---|
-| `SMTP_HOST` | e.g. `smtp.gmail.com` |
-| `SMTP_PORT` | e.g. `587` |
-| `SMTP_USER` | Your Gmail address |
-| `SMTP_PASSWORD` | Gmail [App Password](https://support.google.com/accounts/answer/185833) |
-| `DENTIST_EMAIL` | Email address to send notifications to |
-
-### AI Patient History Assistant (OpenAI-compatible)
-
-| Variable | Description |
-|---|---|
-| `AI_API_KEY` | Your API key (OpenAI, Groq, Mistral, Ollama, etc.) |
-| `AI_BASE_URL` | API base URL (default: `https://api.openai.com/v1`) |
-| `AI_MODEL` | Model name (default: `gpt-4o-mini`) |
-
-The AI feature is optional — the app works fully without it. To use a local model (e.g. Ollama):
-
-```
-AI_BASE_URL=http://localhost:11434/v1
-AI_API_KEY=ollama
-AI_MODEL=llama3
-```
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SECRET_KEY` | hardcoded default | Flask session secret |
+| `ADMIN_PASSWORD` | `admin123` | Password set on first auto-run |
+| `CLINIC_NAME` | Maruthi Dental Clinic | Shown in header |
+| `CLINIC_DOCTOR` | Dr. Susan Alex Thomas | Default doctor |
+| `SMTP_HOST` | smtp.gmail.com | Email notifications |
+| `SMTP_PORT` | 587 | — |
+| `SMTP_USER` | — | Gmail address |
+| `SMTP_PASSWORD` | — | Gmail App Password |
+| `DENTIST_EMAIL` | — | Notification recipient |
+| `BACKUP_PASSPHRASE` | (empty) | Encrypts backups if set |
 
 ---
 
-## Features
+## What Was Removed (vs. original)
 
-| Feature | Description |
-|---|---|
-| **Patient Management** | Fast create/search, medical history, allergies, notes |
-| **Visit Records** | Full dental clinical record: complaint, examination, diagnosis, treatment plan, treatment performed, medications, follow-up |
-| **File Uploads** | X-rays, photos, scans per visit — preview & download |
-| **Appointments** | Schedule manually, today's schedule on dashboard, WhatsApp alerts |
-| **Income** | Auto-recorded from visits, Cash/UPI/Card/Bank Transfer |
-| **Expenses** | Manual entry by category (Rent, Materials, Salary, etc.) |
-| **Tax Estimation** | Separates cash vs online income; optional cash-to-tax inclusion |
-| **Reports & Analytics** | Revenue trends, treatment frequency charts |
-| **Doctors** | Default doctor + add specialists (Orthodontist, Endodontist, etc.) |
-| **AI Assistant** | AI-generated patient history summaries (OpenAI-compatible) |
-| **Backup** | Manual + daily automatic database backups |
-
----
-
-## Project Structure
-
-```
-app/
-├── models/         # SQLAlchemy models (Patient, Visit, Doctor, Appointment, …)
-├── routes/         # Flask Blueprints (patients, visits, income, tax, ai, …)
-├── services/       # AI, backup, notification services
-├── templates/      # Jinja2 HTML templates (TailwindCSS + AlpineJS)
-├── static/         # CSS, JS, images
-└── utils/          # Shared helpers
-
-config.py           # Environment-based configuration
-init_db.py          # One-shot DB initialisation script
-run.py              # Development server entry point
-Dockerfile          # Docker build file
-docker-compose.yml  # Docker Compose with PostgreSQL
-```
-
----
-
-## Production Deployment
-
-### Option A — Docker
-
-```bash
-# Build & start
-docker-compose up -d --build
-
-# Init the database inside the container
-docker-compose exec web python init_db.py
-
-# Open http://localhost:5000
-```
-
-Set all environment variables in `.env` before running.
-
-### Option B — Manual (Linux/VPS)
-
-1. Install Python 3.11+, set up venv, install requirements
-2. Set `DATABASE_URL` to a PostgreSQL connection string
-3. Set `FLASK_ENV=production` and a strong `SECRET_KEY`
-4. Run behind **Gunicorn** + **Nginx**:
-
-```bash
-gunicorn -w 4 -b 0.0.0.0:8000 "app:create_app('production')"
-```
-
-5. Configure Nginx to proxy `localhost:8000` with SSL
-
----
-
-## Backup
-
-- **Manual**: Go to **Backup** in the sidebar → "Create Backup Now"
-- **Automatic**: A daily backup job runs on app startup (APScheduler)
-- Backups are stored in `/backups/` as `.gz` archives
-- Download via the Backup page and copy to external storage regularly
-
----
-
-## Clinic Information
-
-**Maruthi Dental Clinic**  
-Dr. Susan Alex Thomas  
-98, 10th Main, 1st Cross, Maruthi Nagar, Mallaeshpalya  
-New Thippasandra PO, Bangalore 560075  
-📞 +91 9738539933
-
----
-
-## Security
-
-- All pages require login (Flask-Login)
-- Passwords hashed with Werkzeug PBKDF2
-- CSRF protection on all forms (Flask-WTF)
-- Session cookies with `HttpOnly` and `Secure` flags in production
-- File uploads restricted to safe MIME types
+| Removed | Reason |
+|---------|--------|
+| `psycopg2` / PostgreSQL | Local SQLite only |
+| `gunicorn` | Not needed for desktop |
+| `twilio` | WhatsApp removed (stability focus) |
+| `google-genai` | AI removed (stability focus) |
+| `docker-compose.yml` | Not needed |
+| `Dockerfile` | Not needed |
+| AI routes & templates | Removed for now |
 
 ---
 

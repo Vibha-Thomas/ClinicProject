@@ -1,18 +1,23 @@
+# Core Flask
 Flask==3.0.3
 Flask-SQLAlchemy==3.1.1
 Flask-Login==0.6.3
 Flask-WTF==1.2.1
+Flask-Migrate==4.0.7
 Werkzeug==3.0.3
 SQLAlchemy==2.0.30
-python-dotenv==1.0.1
-psycopg2-binary==2.9.9
-gunicorn==22.0.0
-reportlab==4.2.0
-Pillow==10.3.0
 WTForms==3.1.2
+
+# Utilities
+python-dotenv==1.0.1
 email-validator==2.1.1
-twilio==9.3.3
-google-genai
-APScheduler==3.10.4
-Flask-Migrate==4.0.7
+Pillow==10.3.0
 reportlab==4.2.0
+APScheduler==3.10.4
+
+# Desktop packaging
+pyinstaller==6.6.0
+pystray==0.19.5
+
+# Backup encryption
+cryptography==42.0.8
