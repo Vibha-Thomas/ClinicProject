@@ -181,35 +181,65 @@
       {% endfor %}
     </div>
     {% else %}
-    <p class="text-sm text-gray-400 mb-4">No files uploaded yet.</p>
+    <p class="text-sm text-gray-400 mb-4">No legacy files.</p>
     {% endif %}
 
-    <!-- Upload form -->
-    <form method="POST" action="{{ url_for('files.upload', visit_id=visit.id) }}" enctype="multipart/form-data"
-      class="border border-dashed border-gray-200 rounded-xl p-4 bg-gray-50">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="flex flex-wrap gap-3 items-center">
-        <div class="flex-1 min-w-0">
-          <label class="block text-xs font-medium text-gray-500 mb-1">Upload X-ray / Photo / Scan</label>
-          <input type="file" name="files" multiple accept="image/*,.pdf,.dcm"
-            class="block w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-500 mb-1">Type</label>
-          <select name="file_type"
-            class="border border-gray-200 rounded-lg px-2 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-400">
-            <option value="xray">X-ray</option>
-            <option value="photo">Photo</option>
-            <option value="scan">Scan</option>
-            <option value="other">Other</option>
+    <!-- New Visit File Upload (AJAX, EXIF-stripped, thumbnailed) -->
+    <div id="visit-files" class="mt-2"
+         x-data="{uploading:false,dragOver:false,
+           async up(fd){this.uploading=true;
+             fd.append('csrf_token',document.querySelector('meta[name=csrf-token]')?.content||'');
+             const r=await fetch('{{ url_for('visit_files.upload', visit_id=visit.id) }}',
+               {method:'POST',headers:{'X-Requested-With':'XMLHttpRequest'},body:fd});
+             const d=await r.json();
+             if(d.success&&d.saved.length>0){location.reload();}
+             else if(d.errors){alert(d.errors.join('\n'));}
+             this.uploading=false;}}">
+      <div class="border-2 border-dashed rounded-xl p-4 text-center transition-colors"
+           :class="dragOver?'border-teal-400 bg-teal-50':'border-gray-200'"
+           @dragover.prevent="dragOver=true" @dragleave="dragOver=false"
+           @drop.prevent="dragOver=false;let fd=new FormData();fd.append('file_category',document.getElementById('v-cat').value);[...$event.dataTransfer.files].forEach(f=>fd.append('files',f));up(fd)">
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <select id="v-cat" class="border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white">
+            {% for key, label in file_categories.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
           </select>
+          <label class="cursor-pointer bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-teal-700 flex items-center gap-2">
+            📷 Upload / Camera
+            <input type="file" multiple accept="image/*,.pdf,.dcm" capture="environment" class="hidden"
+                   @change="let fd=new FormData();fd.append('file_category',document.getElementById('v-cat').value);[...$event.target.files].forEach(f=>fd.append('files',f));up(fd)">
+          </label>
         </div>
-        <button type="submit"
-          class="bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-teal-700 transition-colors mt-4">
-          Upload
-        </button>
+        <div x-show="uploading" class="mt-2 text-sm text-teal-600 animate-pulse">Uploading…</div>
       </div>
-    </form>
+      {% if visit_files %}
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3">
+        {% for vf in visit_files %}
+        <div class="bg-gray-50 border border-gray-100 rounded-xl overflow-hidden">
+          <div class="aspect-square bg-gray-100 flex items-center justify-center relative group">
+            {% if vf.is_image %}<img src="{{ url_for('visit_files.thumbnail', file_id=vf.id) }}"
+               class="w-full h-full object-cover" loading="lazy">
+            {% elif vf.is_pdf %}<div class="text-4xl">📄</div>
+            {% else %}<div class="text-4xl">{{ vf.category_icon }}</div>{% endif %}
+            <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+              <a href="{{ url_for('visit_files.serve', file_id=vf.id) }}" target="_blank" class="bg-white p-2 rounded-lg text-xs">👁</a>
+              <a href="{{ url_for('visit_files.download', file_id=vf.id) }}" class="bg-white p-2 rounded-lg text-xs">⬇</a>
+            </div>
+          </div>
+          <div class="p-2">
+            <div class="text-xs text-gray-700 truncate">{{ vf.original_filename }}</div>
+            <div class="flex items-center justify-between mt-1">
+              <span class="text-xs px-1.5 py-0.5 rounded-full {{ vf.category_color }}">{{ vf.category_icon }}</span>
+              <form method="POST" action="{{ url_for('visit_files.delete', file_id=vf.id) }}" onsubmit="return confirm('Remove?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="text-gray-300 hover:text-red-500 text-xs">🗑</button>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
   </div>
 
   <!-- Actions -->
@@ -229,4 +259,5 @@
   </div>
 
 </div>
+<meta name="csrf-token" content="{{ csrf_token() }}">
 {% endblock %}

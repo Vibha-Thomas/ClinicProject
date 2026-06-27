@@ -3,7 +3,8 @@
 {% block page_title %}{{ 'Edit Doctor' if doctor else 'Add Specialist' }}{% endblock %}
 
 {% block content %}
-<div class="max-w-lg">
+<div class="grid grid-cols-1 {% if doctor %}md:grid-cols-2{% endif %} gap-6 max-w-4xl">
+    <!-- Main Form Container -->
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
         <h2 class="text-lg font-bold text-gray-800 mb-5">
             {{ 'Edit ' + doctor.name if doctor else 'Add New Specialist' }}
@@ -56,5 +57,80 @@
             </div>
         </form>
     </div>
+
+    {% if doctor %}
+    <!-- Google Calendar Integration Panel -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col justify-between">
+        <div>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="p-2.5 bg-red-50 text-red-500 rounded-xl">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm-7-7h5v5h-5z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-gray-800">Google Calendar Sync</h3>
+                    <p class="text-xs text-gray-500">Auto-sync appointments to doctor's calendar</p>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-100 my-4 pt-4 space-y-3">
+                <div class="flex justify-between items-center text-sm">
+                    <span class="text-gray-500">Status</span>
+                    {% if doctor.google_calendar_enabled %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Connected
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-50 text-gray-600">
+                            <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                            Disconnected
+                        </span>
+                    {% endif %}
+                </div>
+
+                {% if doctor.google_calendar_enabled %}
+                <div class="text-xs text-gray-500 space-y-1 bg-gray-50 p-3.5 rounded-xl border border-gray-100">
+                    <div class="flex justify-between">
+                        <span>Calendar ID:</span>
+                        <span class="font-medium text-gray-700 truncate max-w-[180px]">{{ doctor.google_calendar_id }}</span>
+                    </div>
+                    {% if doctor.google_token_expiry %}
+                    <div class="flex justify-between">
+                        <span>Token Expiry:</span>
+                        <span class="font-medium text-gray-700">
+                            {{ doctor.google_token_expiry.strftime('%Y-%m-%d %H:%M') }}
+                        </span>
+                    </div>
+                    {% endif %}
+                </div>
+                {% else %}
+                <p class="text-xs text-gray-500 leading-relaxed">
+                    Connecting your Google Calendar will automatically sync any appointments assigned to you. You will receive notifications and reminders directly on your mobile device or computer.
+                </p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="pt-4 border-t border-gray-100 mt-4">
+            {% if doctor.google_calendar_enabled %}
+                <a href="{{ url_for('doctors.disconnect_calendar', doctor_id=doctor.id) }}"
+                   class="inline-flex justify-center items-center w-full bg-red-50 text-red-600 hover:bg-red-100 font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors duration-150">
+                    Disconnect Google Account
+                </a>
+            {% else %}
+                <a href="{{ url_for('doctors.connect_calendar', doctor_id=doctor.id) }}"
+                   class="inline-flex justify-center items-center gap-2 w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors duration-150 shadow-sm shadow-teal-100">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12.24 10.285V13.4h6.887C18.2 15.614 15.645 18 12.24 18c-3.86 0-7-3.14-7-7s3.14-7 7-7c1.7 0 3.3.65 4.5 1.8l2.4-2.4C17.3 1.8 14.9 1 12.24 1c-5.523 0-10 4.477-10 10s4.477 10 10 10c5.786 0 9.613-4.068 9.613-9.782 0-.66-.06-1.3-.173-1.933H12.24z"/>
+                    </svg>
+                    Connect Google Calendar
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
 </div>
+
 {% endblock %}

@@ -7,7 +7,7 @@
   <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
     <h2 class="text-xl font-bold text-gray-800">Patient Records</h2>
     <a href="{{ url_for('patients.new') }}"
-      class="bg-teal-600 text-white font-medium px-4 py-2 rounded-xl hover:bg-teal-700 transition-colors flex items-center gap-2 text-sm">
+      class="bg-teal-600 text-white font-medium px-4 py-2.5 rounded-xl hover:bg-teal-700 transition-colors flex items-center gap-2 text-sm min-h-[44px]">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
       New Patient
     </a>
@@ -19,25 +19,48 @@
       <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
       </svg>
-      <input type="text" name="q" value="{{ search }}" placeholder="Search by name, phone, or patient ID..."
-        class="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+      <input type="text" name="q" value="{{ search }}" placeholder="Search by name, phone, or ID..."
+        class="w-full pl-9 pr-4 py-3 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 min-h-[44px]">
     </div>
-    <button type="submit" class="bg-teal-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-teal-700 transition-colors">Search</button>
+    <button type="submit" class="bg-teal-600 text-white px-4 py-3 rounded-xl text-sm font-medium hover:bg-teal-700 transition-colors min-h-[44px]">Search</button>
     {% if search %}
-      <a href="{{ url_for('patients.index') }}" class="px-4 py-2.5 border border-gray-300 rounded-xl text-sm text-gray-600 hover:bg-gray-50">Clear</a>
+      <a href="{{ url_for('patients.index') }}" class="px-4 py-3 border border-gray-300 rounded-xl text-sm text-gray-600 hover:bg-gray-50 min-h-[44px] flex items-center">Clear</a>
     {% endif %}
   </form>
 
-  <!-- Patient table -->
-  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-    {% if patients.items %}
+  {% if patients.items %}
+
+  <!-- Mobile cards (< sm) -->
+  <div class="sm:hidden space-y-3">
+    {% for patient in patients.items %}
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 font-bold text-lg flex-shrink-0">{{ patient.name[0] }}</div>
+        <div class="flex-1 min-w-0">
+          <a href="{{ url_for('patients.view', patient_id=patient.id) }}" class="font-semibold text-gray-800 hover:text-teal-600 block truncate">{{ patient.name }}</a>
+          <div class="text-xs text-gray-400">{{ patient.patient_id }} · {{ patient.phone }}</div>
+        </div>
+        <span class="bg-blue-100 text-blue-700 text-xs font-medium px-2 py-1 rounded-full flex-shrink-0">{{ patient.total_visits }} visits</span>
+      </div>
+      <div class="flex gap-2 mt-3">
+        <a href="{{ url_for('visits.new', patient_id=patient.id) }}"
+           class="flex-1 bg-teal-50 text-teal-700 py-2.5 rounded-xl text-xs font-medium text-center hover:bg-teal-100 transition-colors">+ Add Visit</a>
+        <a href="{{ url_for('patients.view', patient_id=patient.id) }}"
+           class="flex-1 bg-gray-100 text-gray-700 py-2.5 rounded-xl text-xs font-medium text-center hover:bg-gray-200 transition-colors">View Profile</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Desktop table (>= sm) -->
+  <div class="hidden sm:block bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
     <div class="overflow-x-auto">
       <table class="w-full text-sm">
         <thead class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide border-b border-gray-100">
           <tr>
             <th class="text-left px-5 py-3">Patient</th>
             <th class="text-left px-4 py-3">ID</th>
-            <th class="text-left px-4 py-3 hidden sm:table-cell">Phone</th>
+            <th class="text-left px-4 py-3">Phone</th>
             <th class="text-left px-4 py-3 hidden md:table-cell">Age/Gender</th>
             <th class="text-left px-4 py-3 hidden lg:table-cell">Visits</th>
             <th class="text-left px-4 py-3 hidden lg:table-cell">Last Visit</th>
@@ -50,14 +73,11 @@
             <td class="px-5 py-3.5">
               <a href="{{ url_for('patients.view', patient_id=patient.id) }}" class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 font-bold text-sm flex-shrink-0">{{ patient.name[0] }}</div>
-                <div>
-                  <div class="font-medium text-gray-800 hover:text-teal-600 transition-colors">{{ patient.name }}</div>
-                  <div class="text-xs text-gray-400 sm:hidden">{{ patient.phone }}</div>
-                </div>
+                <div class="font-medium text-gray-800 hover:text-teal-600">{{ patient.name }}</div>
               </a>
             </td>
             <td class="px-4 py-3.5 text-gray-500 font-mono text-xs">{{ patient.patient_id }}</td>
-            <td class="px-4 py-3.5 text-gray-600 hidden sm:table-cell">{{ patient.phone }}</td>
+            <td class="px-4 py-3.5 text-gray-600">{{ patient.phone }}</td>
             <td class="px-4 py-3.5 text-gray-500 hidden md:table-cell">{{ patient.age or '—' }}{% if patient.age %} / {% endif %}{{ patient.gender or '—' }}</td>
             <td class="px-4 py-3.5 hidden lg:table-cell">
               <span class="bg-blue-100 text-blue-700 text-xs font-medium px-2 py-0.5 rounded-full">{{ patient.total_visits }}</span>
@@ -67,10 +87,8 @@
             </td>
             <td class="px-5 py-3.5">
               <div class="flex justify-end gap-2">
-                <a href="{{ url_for('visits.new', patient_id=patient.id) }}"
-                  class="bg-teal-50 text-teal-700 px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-teal-100 transition-colors whitespace-nowrap">+ Visit</a>
-                <a href="{{ url_for('patients.view', patient_id=patient.id) }}"
-                  class="bg-gray-100 text-gray-700 px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-gray-200 transition-colors">View</a>
+                <a href="{{ url_for('visits.new', patient_id=patient.id) }}" class="bg-teal-50 text-teal-700 px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-teal-100 whitespace-nowrap">+ Visit</a>
+                <a href="{{ url_for('patients.view', patient_id=patient.id) }}" class="bg-gray-100 text-gray-700 px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-gray-200">View</a>
               </div>
             </td>
           </tr>
@@ -78,33 +96,38 @@
         </tbody>
       </table>
     </div>
-
-    <!-- Pagination -->
     {% if patients.pages > 1 %}
     <div class="px-5 py-4 border-t border-gray-100 flex justify-between items-center text-sm">
       <span class="text-gray-500">Showing {{ patients.per_page * (patients.page - 1) + 1 }}–{{ [patients.per_page * patients.page, patients.total] | min }} of {{ patients.total }}</span>
       <div class="flex gap-2">
-        {% if patients.has_prev %}
-          <a href="{{ url_for('patients.index', page=patients.prev_num, q=search) }}" class="px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50">←</a>
-        {% endif %}
-        {% if patients.has_next %}
-          <a href="{{ url_for('patients.index', page=patients.next_num, q=search) }}" class="px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50">→</a>
-        {% endif %}
+        {% if patients.has_prev %}<a href="{{ url_for('patients.index', page=patients.prev_num, q=search) }}" class="px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50">←</a>{% endif %}
+        {% if patients.has_next %}<a href="{{ url_for('patients.index', page=patients.next_num, q=search) }}" class="px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-50">→</a>{% endif %}
       </div>
     </div>
     {% endif %}
+  </div>
 
-    {% else %}
-    <div class="px-5 py-16 text-center text-gray-400">
-      {% if search %}
-        <p class="text-lg mb-2">No patients found for "{{ search }}"</p>
-        <a href="{{ url_for('patients.index') }}" class="text-teal-600 hover:underline text-sm">Clear search</a>
-      {% else %}
-        <p class="text-lg mb-4">No patients yet</p>
-        <a href="{{ url_for('patients.new') }}" class="bg-teal-600 text-white px-5 py-2 rounded-xl text-sm font-medium hover:bg-teal-700 transition-colors">Add First Patient</a>
-      {% endif %}
+  <!-- Mobile pagination -->
+  {% if patients.pages > 1 %}
+  <div class="sm:hidden flex justify-between text-sm px-1">
+    <span class="text-gray-400 text-xs self-center">Page {{ patients.page }} / {{ patients.pages }}</span>
+    <div class="flex gap-2">
+      {% if patients.has_prev %}<a href="{{ url_for('patients.index', page=patients.prev_num, q=search) }}" class="px-4 py-2 border rounded-xl bg-white">← Prev</a>{% endif %}
+      {% if patients.has_next %}<a href="{{ url_for('patients.index', page=patients.next_num, q=search) }}" class="px-4 py-2 border rounded-xl bg-white">Next →</a>{% endif %}
     </div>
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 px-5 py-16 text-center text-gray-400">
+    {% if search %}
+      <p class="text-lg mb-2">No patients found for "{{ search }}"</p>
+      <a href="{{ url_for('patients.index') }}" class="text-teal-600 hover:underline text-sm">Clear search</a>
+    {% else %}
+      <p class="text-lg mb-4">No patients yet</p>
+      <a href="{{ url_for('patients.new') }}" class="bg-teal-600 text-white px-5 py-2 rounded-xl text-sm font-medium hover:bg-teal-700">Add First Patient</a>
     {% endif %}
   </div>
+  {% endif %}
 </div>
 {% endblock %}

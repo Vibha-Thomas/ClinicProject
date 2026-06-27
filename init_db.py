@@ -23,7 +23,12 @@ import argparse
 from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys.executable).resolve().parent
+else:
+    BASE_DIR = Path(__file__).resolve().parent
+
+load_dotenv(dotenv_path=BASE_DIR / ".env")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -46,14 +51,14 @@ def main():
     )
     args = parser.parse_args()
 
-    print("\n🦷  Maruthi Dental Clinic — Database Initialisation\n")
+    print("\n[Maruthi Dental Clinic - Database Initialisation]\n")
     print("=" * 50)
 
     app = create_app(args.config)
 
     with app.app_context():
         # 1. Create tables
-        print("→ Creating database tables...", end=" ", flush=True)
+        print("* Creating database tables...", end=" ", flush=True)
         db.create_all()
         print("done.")
 
@@ -68,27 +73,27 @@ def main():
             )
             db.session.add(dr)
             db.session.commit()
-            print(f"→ Default doctor seeded: {dr.name}")
+            print(f"* Default doctor seeded: {dr.name}")
         else:
-            print("→ Default doctor already exists. Skipping.")
+            print("* Default doctor already exists. Skipping.")
 
         # 3. Create admin user
         existing_admin = User.query.filter_by(username="admin").first()
         if existing_admin:
-            print("→ Admin user already exists. Skipping.")
+            print("* Admin user already exists. Skipping.")
         else:
             if args.auto:
                 password = os.environ.get("ADMIN_PASSWORD", "admin123")
-                print(f"→ Auto mode: admin password set to '{password}'")
+                print(f"* Auto mode: admin password set to '{password}'")
             else:
-                print("\n→ Create admin account")
+                print("\n* Create admin account")
                 password = getpass.getpass("  Admin password: ").strip()
                 confirm = getpass.getpass("  Confirm password: ").strip()
                 if password != confirm:
-                    print("\n✗ Passwords do not match. Aborting.")
+                    print("\n[ERROR] Passwords do not match. Aborting.")
                     sys.exit(1)
                 if len(password) < 6:
-                    print("\n✗ Password must be at least 6 characters. Aborting.")
+                    print("\n[ERROR] Password must be at least 6 characters. Aborting.")
                     sys.exit(1)
 
             admin_email = os.environ.get("CLINIC_EMAIL") or os.environ.get("DENTIST_EMAIL") or "admin@maruthidental.local"
@@ -101,15 +106,15 @@ def main():
             admin.set_password(password)
             db.session.add(admin)
             db.session.commit()
-            print("→ Admin user created (username: admin)")
+            print("* Admin user created (username: admin)")
 
         # 4. Ensure directories exist
         Path(app.config["UPLOAD_DIR"]).mkdir(parents=True, exist_ok=True)
         Path(app.config["BACKUP_DIR"]).mkdir(parents=True, exist_ok=True)
         Path(app.config["LOG_DIR"]).mkdir(parents=True, exist_ok=True)
-        print("→ Storage directories ready.")
+        print("* Storage directories ready.")
 
-        print("\n✅  Initialisation complete!\n")
+        print("\n[Initialisation complete!]\n")
         if not args.auto:
             print("  Run the app with:  python run.py")
             print("  Login at:          http://127.0.0.1:5000\n")

@@ -1,160 +1,269 @@
 {% extends "clinic/base.html" %}
 {% block title %}{{ patient.name }} — {{ clinic_name }}{% endblock %}
-{% block page_title %}Patient: {{ patient.name }}{% endblock %}
+{% block page_title %}Patient Profile{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
+<div class="space-y-5" x-data="{ activeTab: location.hash === '#tab-documents' ? 'documents' : (location.hash === '#tab-prescriptions' ? 'prescriptions' : (location.hash === '#tab-billing' ? 'billing' : (location.hash === '#tab-visits' ? 'visits' : 'overview'))) }">
 
-  <!-- Patient header -->
-  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-    <div class="flex flex-col sm:flex-row gap-4 justify-between">
-      <div class="flex items-start gap-4">
-        <div class="w-16 h-16 rounded-2xl bg-teal-100 flex items-center justify-center text-teal-700 font-extrabold text-2xl flex-shrink-0">
-          {{ patient.name[0] }}
-        </div>
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h2 class="text-xl font-bold text-gray-800">{{ patient.name }}</h2>
-            <span class="bg-gray-100 text-gray-600 text-xs font-mono px-2 py-0.5 rounded-full">{{ patient.patient_id }}</span>
-          </div>
-          <div class="flex flex-wrap gap-3 mt-1 text-sm text-gray-500">
-            {% if patient.age %}
-            <span>{{ patient.age }} yrs{% if patient.gender %} · {{ patient.gender }}{% endif %}</span>
-            {% endif %}
-            <a href="tel:{{ patient.phone }}" class="text-teal-600 hover:underline">{{ patient.phone }}</a>
-            {% if patient.email %}
-              <a href="mailto:{{ patient.email }}" class="text-gray-400 hover:text-teal-600">{{ patient.email }}</a>
-            {% endif %}
-          </div>
-          {% if patient.allergies %}
-            <div class="mt-2">
-              <span class="bg-red-100 text-red-700 text-xs font-medium px-2 py-0.5 rounded-full">⚠ Allergies: {{ patient.allergies }}</span>
-            </div>
-          {% endif %}
+  {# ── Patient header ────────────────────────────────────────────────────── #}
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+    <div class="flex items-start gap-4">
+      <div class="w-14 h-14 rounded-2xl bg-teal-100 flex items-center justify-center text-teal-700 font-bold text-2xl flex-shrink-0">
+        {{ patient.name[0] }}
+      </div>
+      <div class="flex-1 min-w-0">
+        <h1 class="text-xl font-bold text-gray-800 truncate">{{ patient.name }}</h1>
+        <div class="flex flex-wrap gap-2 mt-1 text-sm text-gray-500">
+          <span class="bg-gray-100 px-2 py-0.5 rounded-lg font-mono text-xs">{{ patient.patient_id }}</span>
+          {% if patient.phone %}<span>📞 {{ patient.phone }}</span>{% endif %}
+          {% if patient.age %}<span>{{ patient.age }} yrs</span>{% endif %}
+          {% if patient.gender %}<span>{{ patient.gender }}</span>{% endif %}
         </div>
       </div>
-      <div class="flex gap-2 flex-wrap sm:flex-nowrap">
+      <div class="flex gap-2 flex-shrink-0">
         <a href="{{ url_for('visits.new', patient_id=patient.id) }}"
-          class="bg-teal-600 text-white font-medium px-4 py-2 rounded-xl hover:bg-teal-700 transition-colors text-sm flex items-center gap-2">
+           class="bg-teal-600 text-white px-3 py-2 rounded-xl text-sm font-medium hover:bg-teal-700 transition-colors flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-          Add Visit
+          <span class="hidden sm:inline">Add Visit</span>
         </a>
         <a href="{{ url_for('patients.edit', patient_id=patient.id) }}"
-          class="border border-gray-300 text-gray-700 font-medium px-4 py-2 rounded-xl hover:bg-gray-50 transition-colors text-sm">Edit</a>
-        <form method="POST" action="{{ url_for('patients.delete', patient_id=patient.id) }}" onsubmit="return confirm('Archive this patient?')">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="border border-red-200 text-red-600 font-medium px-4 py-2 rounded-xl hover:bg-red-50 transition-colors text-sm">Archive</button>
-        </form>
+           class="bg-gray-100 text-gray-700 px-3 py-2 rounded-xl text-sm font-medium hover:bg-gray-200 transition-colors">Edit</a>
       </div>
-    </div>
-
-    {% if patient.address or patient.medical_notes %}
-    <div class="mt-5 pt-5 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-      {% if patient.address %}
-      <div>
-        <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Address</span>
-        <p class="text-gray-700 mt-1">{{ patient.address }}</p>
-      </div>
-      {% endif %}
-      {% if patient.medical_notes %}
-      <div>
-        <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Medical Notes</span>
-        <p class="text-gray-700 mt-1">{{ patient.medical_notes }}</p>
-      </div>
-      {% endif %}
-    </div>
-    {% endif %}
-  </div>
-
-  <!-- Stats -->
-  <div class="grid grid-cols-3 gap-4">
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
-      <div class="text-2xl font-bold text-teal-600">{{ patient.total_visits }}</div>
-      <div class="text-xs text-gray-500 mt-1">Total Visits</div>
-    </div>
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
-      <div class="text-2xl font-bold text-gray-800">₹{{ "%.0f"|format(total_paid) }}</div>
-      <div class="text-xs text-gray-500 mt-1">Total Paid</div>
-    </div>
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 text-center">
-      <div class="text-xs text-gray-500 mb-1">First Visit</div>
-      <div class="text-sm font-semibold text-gray-700">{{ patient.first_visit_date.strftime('%d %b %Y') }}</div>
     </div>
   </div>
 
-  <!-- Visit History -->
+  {# ── Tab Navigation ────────────────────────────────────────────────────── #}
   <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-      <h3 class="font-semibold text-gray-800">Visit History</h3>
-      <a href="{{ url_for('visits.new', patient_id=patient.id) }}"
-        class="text-sm text-teal-600 hover:underline font-medium">+ New Visit</a>
-    </div>
-
-    {% if visits %}
-    <div class="divide-y divide-gray-100">
-      {% for visit in visits %}
-      <div class="p-5 hover:bg-gray-50 transition-colors">
-        <div class="flex items-start justify-between gap-3 flex-wrap">
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-sm font-bold text-gray-800">{{ visit.date.strftime('%d %b %Y') }}</span>
-              <span class="bg-gray-100 text-gray-500 text-xs font-mono px-2 py-0.5 rounded">{{ visit.visit_id }}</span>
-              {% if visit.treatment_type %}
-                <span class="bg-teal-100 text-teal-700 text-xs font-medium px-2 py-0.5 rounded-full">{{ visit.treatment_type.name }}</span>
-              {% endif %}
-              <span class="text-xs px-2 py-0.5 rounded-full
-                {% if visit.payment_status == 'Paid' %}bg-green-100 text-green-700
-                {% else %}bg-yellow-100 text-yellow-700{% endif %}">
-                {{ visit.payment_status }}
-              </span>
-            </div>
-
-            {% if visit.symptoms %}
-            <p class="text-xs text-gray-500 mt-1"><strong>Symptoms:</strong> {{ visit.symptoms }}</p>
-            {% endif %}
-            {% if visit.diagnosis %}
-            <p class="text-xs text-gray-500"><strong>Diagnosis:</strong> {{ visit.diagnosis }}</p>
-            {% endif %}
-            {% if visit.treatment_performed %}
-            <p class="text-xs text-gray-600 mt-1"><strong>Treatment:</strong> {{ visit.treatment_performed }}</p>
-            {% endif %}
-
-            <!-- Prescriptions inline -->
-            {% set rxs = visit.prescriptions.all() %}
-            {% if rxs %}
-            <div class="mt-2 bg-blue-50 rounded-lg px-3 py-2">
-              <p class="text-xs font-medium text-blue-700 mb-1">Prescription:</p>
-              {% for rx in rxs %}
-              <p class="text-xs text-blue-600">• {{ rx.medicine_name }} {{ rx.dosage }} — {{ rx.frequency }}{% if rx.duration %} for {{ rx.duration }}{% endif %}{% if rx.instructions %} ({{ rx.instructions }}){% endif %}</p>
-              {% endfor %}
-            </div>
-            {% endif %}
-
-            {% if visit.next_appointment_date %}
-            <p class="text-xs text-orange-600 mt-1">📅 Follow-up: {{ visit.next_appointment_date.strftime('%d %b %Y') }}</p>
-            {% endif %}
-          </div>
-
-          <div class="flex flex-col items-end gap-2">
-            <div class="text-base font-bold text-gray-800">₹{{ "%.0f"|format(visit.cost) }}</div>
-            <div class="text-xs text-gray-400">{{ visit.payment_method }}</div>
-            <div class="flex gap-2">
-              <a href="{{ url_for('visits.view', visit_id=visit.id) }}"
-                class="bg-gray-100 text-gray-600 px-2.5 py-1 rounded-lg text-xs hover:bg-gray-200 transition-colors">View</a>
-              <a href="{{ url_for('visits.edit', visit_id=visit.id) }}"
-                class="bg-teal-50 text-teal-600 px-2.5 py-1 rounded-lg text-xs hover:bg-teal-100 transition-colors">Edit</a>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div class="flex border-b border-gray-100 overflow-x-auto">
+      {% set tabs = [
+        ('overview',       '📋', 'Overview'),
+        ('visits',         '🗓', 'Visits (' ~ visits|length ~ ')'),
+        ('documents',      '📁', 'Documents (' ~ patient_files|length ~ ')'),
+        ('prescriptions',  '💊', 'Prescriptions'),
+        ('billing',        '₹',  'Billing'),
+      ] %}
+      {% for tab_id, icon, label in tabs %}
+      <button @click="activeTab = '{{ tab_id }}'; history.replaceState(null,'','#tab-{{ tab_id }}')"
+        class="flex items-center gap-1.5 px-4 py-3.5 text-sm font-medium whitespace-nowrap border-b-2 transition-colors flex-shrink-0
+          {% if loop.first %}rounded-tl-xl{% endif %}
+          "
+        :class="activeTab === '{{ tab_id }}' ? 'border-teal-600 text-teal-600' : 'border-transparent text-gray-500 hover:text-gray-700'">
+        {{ icon }} {{ label }}
+      </button>
       {% endfor %}
     </div>
-    {% else %}
-    <div class="px-5 py-12 text-center text-gray-400 text-sm">
-      No visits recorded yet.
-      <a href="{{ url_for('visits.new', patient_id=patient.id) }}" class="text-teal-600 hover:underline ml-1">Add first visit</a>
+
+    {# ── Overview Tab ────────────────────────────────────────────────────── #}
+    <div x-show="activeTab === 'overview'" class="p-5 space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="space-y-3">
+          {% if patient.email %}<div><span class="text-xs text-gray-400 block">Email</span><span class="text-sm">{{ patient.email }}</span></div>{% endif %}
+          {% if patient.address %}<div><span class="text-xs text-gray-400 block">Address</span><span class="text-sm">{{ patient.address }}</span></div>{% endif %}
+          {% if patient.blood_group %}<div><span class="text-xs text-gray-400 block">Blood Group</span><span class="inline-block bg-red-100 text-red-700 text-xs font-semibold px-2 py-0.5 rounded-full">{{ patient.blood_group }}</span></div>{% endif %}
+        </div>
+        <div class="space-y-3">
+          {% if patient.allergies %}<div><span class="text-xs text-gray-400 block">Allergies</span><span class="text-sm text-orange-700 bg-orange-50 px-2 py-1 rounded-lg block">{{ patient.allergies }}</span></div>{% endif %}
+          {% if patient.medical_history %}<div><span class="text-xs text-gray-400 block">Medical History</span><span class="text-sm">{{ patient.medical_history }}</span></div>{% endif %}
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-3 pt-2 border-t border-gray-100">
+        <div class="text-center p-3 bg-gray-50 rounded-xl">
+          <div class="text-2xl font-bold text-gray-800">{{ visits|length }}</div>
+          <div class="text-xs text-gray-400">Total Visits</div>
+        </div>
+        <div class="text-center p-3 bg-green-50 rounded-xl">
+          <div class="text-2xl font-bold text-green-700">₹{{ "%.0f"|format(total_paid) }}</div>
+          <div class="text-xs text-gray-400">Total Paid</div>
+        </div>
+        <div class="text-center p-3 bg-blue-50 rounded-xl">
+          <div class="text-2xl font-bold text-blue-700">{{ patient_files|length }}</div>
+          <div class="text-xs text-gray-400">Documents</div>
+        </div>
+      </div>
     </div>
-    {% endif %}
-  </div>
+
+    {# ── Visits Tab ──────────────────────────────────────────────────────── #}
+    <div x-show="activeTab === 'visits'" class="divide-y divide-gray-50">
+      {% if visits %}
+        {% for visit in visits %}
+        <a href="{{ url_for('visits.view', visit_id=visit.id) }}"
+           class="flex items-center gap-4 px-5 py-4 hover:bg-gray-50 transition-colors">
+          <div class="text-center w-12 flex-shrink-0">
+            <div class="text-lg font-bold text-gray-800 leading-none">{{ visit.date.strftime('%d') }}</div>
+            <div class="text-xs text-gray-400 uppercase">{{ visit.date.strftime('%b %Y') }}</div>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="font-medium text-gray-800 text-sm truncate">
+              {{ visit.treatment_type.name if visit.treatment_type else (visit.treatment_performed[:40] if visit.treatment_performed else 'Consultation') }}
+            </div>
+            {% if visit.diagnosis %}<div class="text-xs text-gray-400 truncate">{{ visit.diagnosis[:60] }}</div>{% endif %}
+          </div>
+          <div class="text-right flex-shrink-0">
+            <div class="font-semibold text-gray-800 text-sm">₹{{ "%.0f"|format(visit.cost) }}</div>
+            <span class="text-xs {% if visit.payment_status == 'Paid' %}text-green-600{% else %}text-red-500{% endif %}">{{ visit.payment_status }}</span>
+          </div>
+        </a>
+        {% endfor %}
+      {% else %}
+        <div class="px-5 py-12 text-center text-gray-400 text-sm">
+          No visits yet. <a href="{{ url_for('visits.new', patient_id=patient.id) }}" class="text-teal-600 hover:underline">Record first visit</a>
+        </div>
+      {% endif %}
+    </div>
+
+    {# ── Documents Tab ───────────────────────────────────────────────────── #}
+    <div x-show="activeTab === 'documents'" class="p-5 space-y-5"
+         x-data="{
+           showTrash: false,
+           uploading: false,
+           files: {{ patient_files | map(attribute='id') | list | tojson }},
+           dragOver: false,
+           async uploadFiles(formData) {
+             this.uploading = true;
+             formData.append('csrf_token', document.querySelector('meta[name=csrf-token]')?.content || '');
+             const r = await fetch('{{ url_for('patient_files.upload', patient_id=patient.id) }}', {
+               method: 'POST',
+               headers: {'X-Requested-With':'XMLHttpRequest'},
+               body: formData
+             });
+             const data = await r.json();
+             if (data.success && data.saved.length > 0) { location.reload(); }
+             else if (data.errors) { alert(data.errors.join('\n')); }
+             this.uploading = false;
+           }
+         }">
+
+      {# Upload zone #}
+      <div class="border-2 border-dashed rounded-2xl p-6 text-center transition-colors"
+           :class="dragOver ? 'border-teal-400 bg-teal-50' : 'border-gray-200 hover:border-teal-300'"
+           @dragover.prevent="dragOver = true"
+           @dragleave="dragOver = false"
+           @drop.prevent="dragOver = false; let fd = new FormData(); fd.append('file_category', document.getElementById('doc-category').value); [...$event.dataTransfer.files].forEach(f => fd.append('files', f)); uploadFiles(fd)">
+        <div class="text-3xl mb-2">📁</div>
+        <p class="text-sm text-gray-500 mb-3">Drag & drop files here, or tap to browse</p>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <select id="doc-category" class="border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-400">
+            {% for key, label in file_categories.items() %}
+            <option value="{{ key }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+          <label class="cursor-pointer bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-teal-700 transition-colors flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+            Browse Files
+            <input type="file" multiple accept="image/*,.pdf,.dcm" capture="environment" class="hidden"
+                   @change="let fd = new FormData(); fd.append('file_category', document.getElementById('doc-category').value); [...$event.target.files].forEach(f => fd.append('files', f)); uploadFiles(fd)">
+          </label>
+        </div>
+        <div x-show="uploading" class="mt-3 text-sm text-teal-600 font-medium animate-pulse">Uploading…</div>
+      </div>
+
+      {# File grid #}
+      {% if patient_files %}
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        {% for pf in patient_files %}
+        <div class="bg-gray-50 border border-gray-100 rounded-xl overflow-hidden hover:shadow-sm transition-shadow"
+             x-show="!showTrash">
+          {# Thumbnail or icon #}
+          <div class="aspect-square bg-gray-100 flex items-center justify-center relative group">
+            {% if pf.is_image %}
+            <img src="{{ url_for('patient_files.thumbnail', file_id=pf.id) }}"
+                 alt="{{ pf.original_filename }}"
+                 class="w-full h-full object-cover"
+                 loading="lazy">
+            {% elif pf.is_pdf %}
+            <div class="text-5xl">📄</div>
+            {% else %}
+            <div class="text-5xl">{{ pf.category_icon }}</div>
+            {% endif %}
+            {# Hover overlay with actions #}
+            <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity
+                        flex items-center justify-center gap-2">
+              <a href="{{ url_for('patient_files.serve', file_id=pf.id) }}" target="_blank"
+                 class="bg-white text-gray-800 p-2 rounded-lg text-xs font-medium hover:bg-gray-100" title="View">👁</a>
+              <a href="{{ url_for('patient_files.download', file_id=pf.id) }}"
+                 class="bg-white text-gray-800 p-2 rounded-lg text-xs font-medium hover:bg-gray-100" title="Download">⬇</a>
+            </div>
+          </div>
+          <div class="p-2">
+            <div class="text-xs font-medium text-gray-700 truncate" title="{{ pf.original_filename }}">{{ pf.original_filename }}</div>
+            <div class="flex items-center justify-between mt-1">
+              <span class="text-xs px-1.5 py-0.5 rounded-full {{ pf.category_color }}">{{ pf.category_icon }} {{ pf.category_display }}</span>
+              <form method="POST" action="{{ url_for('patient_files.delete', file_id=pf.id) }}"
+                    onsubmit="return confirm('Remove this file?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="text-gray-300 hover:text-red-500 text-xs transition-colors">🗑</button>
+              </form>
+            </div>
+            <div class="text-xs text-gray-400 mt-0.5">{{ pf.size_display }} · {{ pf.uploaded_at.strftime('%d %b %Y') }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-10 text-gray-400 text-sm">No documents uploaded yet.</div>
+      {% endif %}
+    </div>
+
+    {# ── Prescriptions Tab ───────────────────────────────────────────────── #}
+    <div x-show="activeTab === 'prescriptions'" class="p-5">
+      {% set all_rx = [] %}
+      {% for visit in visits %}
+        {% for rx in visit.prescriptions %}
+          {% set _ = all_rx.append((visit, rx)) %}
+        {% endfor %}
+      {% endfor %}
+      {% if all_rx %}
+      <div class="space-y-4">
+        {% for visit, rx in all_rx %}
+        <div class="bg-blue-50 rounded-xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs text-gray-400">{{ visit.date.strftime('%d %b %Y') }}</span>
+            <a href="{{ url_for('visits.view', visit_id=visit.id) }}" class="text-xs text-teal-600 hover:underline">View Visit</a>
+          </div>
+          <div class="font-semibold text-gray-800">{{ rx.medicine_name }}</div>
+          <div class="text-sm text-gray-600">{{ rx.dosage }} — {{ rx.frequency }} — {{ rx.duration }}</div>
+          {% if rx.instructions %}<div class="text-xs text-gray-500 mt-1">{{ rx.instructions }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-10 text-gray-400 text-sm">No prescriptions recorded yet.</div>
+      {% endif %}
+    </div>
+
+    {# ── Billing Tab ─────────────────────────────────────────────────────── #}
+    <div x-show="activeTab === 'billing'" class="p-5">
+      <div class="grid grid-cols-2 gap-4 mb-5">
+        <div class="bg-green-50 rounded-xl p-4 text-center">
+          <div class="text-2xl font-bold text-green-700">₹{{ "%.0f"|format(total_paid) }}</div>
+          <div class="text-xs text-gray-500">Total Paid</div>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-4 text-center">
+          <div class="text-2xl font-bold text-gray-700">{{ visits|length }}</div>
+          <div class="text-xs text-gray-500">Total Visits</div>
+        </div>
+      </div>
+      {% if visits %}
+      <div class="space-y-2">
+        {% for visit in visits %}
+        <div class="flex items-center justify-between py-2.5 border-b border-gray-100 text-sm">
+          <div>
+            <div class="font-medium text-gray-700">{{ visit.date.strftime('%d %b %Y') }}</div>
+            <div class="text-xs text-gray-400">{{ visit.payment_method or 'Cash' }}</div>
+          </div>
+          <div class="text-right">
+            <div class="font-semibold text-gray-800">₹{{ "%.0f"|format(visit.cost) }}</div>
+            <span class="text-xs {% if visit.payment_status == 'Paid' %}text-green-600{% else %}text-red-500{% endif %}">{{ visit.payment_status }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+  </div>{# end tab container #}
 </div>
+
+{# CSRF token for AJAX uploads #}
+<meta name="csrf-token" content="{{ csrf_token() }}">
 {% endblock %}

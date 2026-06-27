@@ -1,30 +1,21 @@
 import os
 import sys
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys.executable).resolve().parent
+else:
+    BASE_DIR = Path(__file__).resolve().parent
 
+# Force loading .env from BASE_DIR
+load_dotenv(dotenv_path=BASE_DIR / ".env")
 
-def _get_base_dir():
-    """
-    Resolve the application base directory correctly whether running:
-    - as a PyInstaller --onedir exe  (sys.frozen is set, use sys.executable dir)
-    - as a plain Python script       (use this file's directory)
-    """
-    if getattr(sys, "frozen", False):
-        # Running inside PyInstaller bundle
-        return os.path.dirname(sys.executable)
-    return os.path.abspath(os.path.dirname(__file__))
+DATABASE_URL = f"sqlite:///{BASE_DIR / 'clinic.db'}"
 
-
-BASE_DIR = _get_base_dir()
-
-# Allow main.py to override base dir via environment variable
-APP_BASE_DIR = os.environ.get("APP_BASE_DIR", BASE_DIR)
-
-UPLOAD_DIR = os.path.join(APP_BASE_DIR, "uploads")
-BACKUP_DIR = os.path.join(APP_BASE_DIR, "backups")
-LOG_DIR = os.path.join(APP_BASE_DIR, "logs")
+UPLOAD_DIR = str(BASE_DIR / "uploads")
+BACKUP_DIR = str(BASE_DIR / "backups")
+LOG_DIR = str(BASE_DIR / "logs")
 
 
 class Config:
@@ -66,7 +57,7 @@ class DevelopmentConfig(Config):
     DEBUG = True
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL",
-        f"sqlite:///{os.path.join(BASE_DIR, 'clinic.db')}",
+        DATABASE_URL,
     )
 
 
@@ -78,12 +69,12 @@ class DesktopConfig(Config):
     DEBUG = False
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL",
-        f"sqlite:///{os.path.join(APP_BASE_DIR, 'clinic.db')}",
+        DATABASE_URL,
     )
-    # Override directories to use APP_BASE_DIR
-    UPLOAD_DIR = os.path.join(APP_BASE_DIR, "uploads")
-    BACKUP_DIR = os.path.join(APP_BASE_DIR, "backups")
-    LOG_DIR = os.path.join(APP_BASE_DIR, "logs")
+    # Override directories to use BASE_DIR
+    UPLOAD_DIR = UPLOAD_DIR
+    BACKUP_DIR = BACKUP_DIR
+    LOG_DIR = LOG_DIR
 
 
 config = {

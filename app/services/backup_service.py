@@ -1,12 +1,19 @@
 """
-Database backup service — SQLite only.
+Backup service — backs up BOTH clinic.db AND the uploads/ folder.
 Keeps the last 30 backups automatically.
 Optional gzip+Fernet encryption via BACKUP_PASSPHRASE env var.
+
+Backup format:
+  - clinic.db  → gzip-compressed SQLite snapshot
+  - uploads/   → tar-archived alongside DB snapshot
+  Both are bundled into a single .tar.gz (optionally .tar.gz.enc).
 """
 import gzip
+import io
 import logging
 import os
 import shutil
+import tarfile
 from datetime import datetime
 from pathlib import Path
 
@@ -43,53 +50,57 @@ def _get_encryption_key():
         return None
 
 
-def create_backup(app) -> dict:
-    """
-    Create a compressed (and optionally encrypted) SQLite backup.
-    Returns {"success": bool, "filename": str, "path": str, "error": str|None}
-    """
-    backup_dir = _ensure_backup_dir(app.config["BACKUP_DIR"])
-    db_url = app.config["SQLALCHEMY_DATABASE_URI"]
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-
+def _resolve_db_path(app) -> Path | None:
+    """Resolve the SQLite database file path from app config."""
+    db_url = app.config.get("SQLALCHEMY_DATABASE_URI", "")
     if "sqlite" not in db_url:
-        return {"success": False, "filename": "", "path": "", "error": "Only SQLite databases are supported."}
-
+        return None
     db_path_str = db_url.replace("sqlite:///", "")
     if not os.path.isabs(db_path_str):
         db_path_str = os.path.join(app.root_path, "..", db_path_str)
-    db_path = Path(db_path_str).resolve()
+    return Path(db_path_str).resolve()
 
+
+def create_backup(app) -> dict:
+    """
+    Create a compressed (and optionally encrypted) backup of clinic.db + uploads/.
+    Returns {"success": bool, "filename": str, "path": str, "error": str|None}
+    """
+    backup_dir = _ensure_backup_dir(app.config["BACKUP_DIR"])
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    db_path = _resolve_db_path(app)
+    if db_path is None:
+        return {"success": False, "filename": "", "path": "", "error": "Only SQLite databases are supported."}
     if not db_path.exists():
         return {"success": False, "filename": "", "path": "", "error": "Database file not found."}
 
+    upload_dir = Path(app.config.get("UPLOAD_DIR", "uploads"))
     enc_key = _get_encryption_key()
-    suffix = ".db.gz.enc" if enc_key else ".db.gz"
+    suffix = ".tar.gz.enc" if enc_key else ".tar.gz"
     backup_name = f"clinic_backup_{timestamp}{suffix}"
     backup_path = backup_dir / backup_name
 
     try:
-        # Read the database bytes
-        with open(db_path, "rb") as f_in:
-            db_bytes = f_in.read()
+        raw_buf = io.BytesIO()
+        with tarfile.open(fileobj=raw_buf, mode="w:gz") as tar:
+            # Add the database
+            tar.add(str(db_path), arcname="clinic.db")
+            # Add the uploads folder if it exists
+            if upload_dir.exists():
+                tar.add(str(upload_dir), arcname="uploads")
 
-        # Gzip compress
-        import io
-        buf = io.BytesIO()
-        with gzip.GzipFile(fileobj=buf, mode="wb") as gz:
-            gz.write(db_bytes)
-        compressed = buf.getvalue()
+        raw_data = raw_buf.getvalue()
 
         # Optionally encrypt
         if enc_key:
             from cryptography.fernet import Fernet
             fernet = Fernet(enc_key)
-            final_data = fernet.encrypt(compressed)
+            final_data = fernet.encrypt(raw_data)
         else:
-            final_data = compressed
+            final_data = raw_data
 
         backup_path.write_bytes(final_data)
-
         size = backup_path.stat().st_size
         logger.info("Backup created: %s (%s)", backup_name, _human_size(size))
         _cleanup_old_backups(backup_dir, keep=30)
@@ -102,33 +113,30 @@ def create_backup(app) -> dict:
 
 def create_pre_upgrade_backup(app) -> dict:
     """
-    Create a backup tagged 'pre_upgrade' before running migrations.
-    This is called automatically by the desktop launcher before DB changes.
+    Create a full backup (DB + uploads) tagged 'pre_upgrade' before migrations.
+    Stored under backups/pre_migration/ to keep them separate from daily backups.
     """
-    backup_dir = _ensure_backup_dir(app.config["BACKUP_DIR"])
-    db_url = app.config["SQLALCHEMY_DATABASE_URI"]
+    pre_mig_dir = _ensure_backup_dir(Path(app.config["BACKUP_DIR"]) / "pre_migration")
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-    if "sqlite" not in db_url:
+    db_path = _resolve_db_path(app)
+    if db_path is None:
         return {"success": False, "filename": "", "path": "", "error": "SQLite only."}
-
-    db_path_str = db_url.replace("sqlite:///", "")
-    if not os.path.isabs(db_path_str):
-        db_path_str = os.path.join(app.root_path, "..", db_path_str)
-    db_path = Path(db_path_str).resolve()
-
     if not db_path.exists():
         return {"success": True, "filename": "", "path": "", "error": None}  # no DB yet — OK
 
-    backup_name = f"clinic_pre_upgrade_{timestamp}.db.gz"
-    backup_path = backup_dir / backup_name
+    upload_dir = Path(app.config.get("UPLOAD_DIR", "uploads"))
+    backup_name = f"clinic_pre_migration_{timestamp}.tar.gz"
+    backup_path = pre_mig_dir / backup_name
     try:
-        with open(db_path, "rb") as f_in, gzip.open(backup_path, "wb") as f_out:
-            shutil.copyfileobj(f_in, f_out)
-        logger.info("Pre-upgrade backup: %s", backup_name)
+        with tarfile.open(str(backup_path), "w:gz") as tar:
+            tar.add(str(db_path), arcname="clinic.db")
+            if upload_dir.exists():
+                tar.add(str(upload_dir), arcname="uploads")
+        logger.info("Pre-migration backup: %s", backup_name)
         return {"success": True, "filename": backup_name, "path": str(backup_path), "error": None}
     except Exception as e:
-        logger.error("Pre-upgrade backup failed: %s", e)
+        logger.error("Pre-migration backup failed: %s", e)
         return {"success": False, "filename": "", "path": "", "error": str(e)}
 
 
@@ -136,21 +144,36 @@ def list_backups(app) -> list:
     """Return sorted list of backup file info dicts (newest first)."""
     backup_dir = _ensure_backup_dir(app.config["BACKUP_DIR"])
     files = []
-    for f in sorted(backup_dir.glob("clinic_backup_*.gz*"), reverse=True):
-        stat = f.stat()
-        files.append({
-            "filename": f.name,
-            "path": str(f),
-            "size": stat.st_size,
-            "size_display": _human_size(stat.st_size),
-            "created": datetime.fromtimestamp(stat.st_mtime),
-            "encrypted": f.name.endswith(".enc"),
-        })
-    return files
+    for pattern in ("clinic_backup_*.tar.gz*", "clinic_backup_*.gz*"):
+        for f in sorted(backup_dir.glob(pattern), reverse=True):
+            if f.is_dir():
+                continue
+            stat = f.stat()
+            files.append({
+                "filename": f.name,
+                "path": str(f),
+                "size": stat.st_size,
+                "size_display": _human_size(stat.st_size),
+                "created": datetime.fromtimestamp(stat.st_mtime),
+                "encrypted": f.name.endswith(".enc"),
+            })
+    # Deduplicate and sort newest first
+    seen = set()
+    unique = []
+    for item in sorted(files, key=lambda x: x["created"], reverse=True):
+        if item["filename"] not in seen:
+            seen.add(item["filename"])
+            unique.append(item)
+    return unique
 
 
 def _cleanup_old_backups(backup_dir: Path, keep: int = 30):
-    all_backups = sorted(backup_dir.glob("clinic_backup_*.gz*"), reverse=True)
+    all_backups = sorted(
+        [f for pat in ("clinic_backup_*.tar.gz*", "clinic_backup_*.gz*")
+         for f in backup_dir.glob(pat) if f.is_file()],
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
     for old in all_backups[keep:]:
         old.unlink(missing_ok=True)
         logger.info("Removed old backup: %s", old.name)

@@ -28,6 +28,12 @@ class Appointment(db.Model):
     # Relationship to patient
     patient = db.relationship("Patient", backref=db.backref("appointments", lazy="dynamic"))
 
+    # Google Calendar Sync Fields
+    google_event_id = db.Column(db.String(255))
+    google_sync_status = db.Column(db.String(50), default="pending")  # 'pending', 'synced', 'error'
+    google_sync_error = db.Column(db.Text)
+    google_sync_retry_count = db.Column(db.Integer, default=0)
+
     def __repr__(self):
         return f"<Appointment {self.id} {self.date}>"
 
@@ -35,3 +41,19 @@ class Appointment(db.Model):
     def display_datetime(self):
         t = f" at {self.time}" if self.time else ""
         return f"{self.date.strftime('%d %b %Y')}{t}"
+
+
+class PendingGoogleDeletion(db.Model):
+    __tablename__ = "pending_google_deletions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    google_event_id = db.Column(db.String(255), nullable=False)
+    google_calendar_id = db.Column(db.String(255), nullable=False, default="primary")
+    doctor_id = db.Column(db.Integer, db.ForeignKey("doctors.id"), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    doctor = db.relationship("Doctor", backref=db.backref("pending_deletions", lazy="dynamic"))
+
+    def __repr__(self):
+        return f"<PendingGoogleDeletion {self.google_event_id} for Doctor {self.doctor_id}>"
+

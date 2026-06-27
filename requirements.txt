@@ -21,3 +21,8 @@ pystray==0.19.5
 
 # Backup encryption
 cryptography==42.0.8
+
+# Google API & OAuth
+google-auth-oauthlib==1.2.0
+google-api-python-client==2.129.0
+

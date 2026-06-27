@@ -1,0 +1,52 @@
+{
+  "name": "Maruthi Dental Clinic",
+  "short_name": "MDClinic",
+  "description": "Patient management system for Maruthi Dental Clinic, Bangalore",
+  "theme_color": "#0d9488",
+  "background_color": "#f0fdfa",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "start_url": "/clinic",
+  "scope": "/",
+  "lang": "en-IN",
+  "categories": ["medical", "health"],
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Add Visit",
+      "short_name": "Add Visit",
+      "url": "/clinic/visits/new",
+      "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]
+    },
+    {
+      "name": "Patients",
+      "short_name": "Patients",
+      "url": "/clinic/patients",
+      "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]
+    },
+    {
+      "name": "Appointments",
+      "short_name": "Appts",
+      "url": "/clinic/appointments",
+      "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]
+    }
+  ]
+}

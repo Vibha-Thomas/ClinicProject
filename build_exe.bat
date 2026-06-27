@@ -35,6 +35,7 @@ pyinstaller ^
     --noconfirm ^
     --onedir ^
     --windowed ^
+    --noupx ^
     --name "MaruthiDentalClinic" ^
     --icon "clinic.ico" ^
     --add-data "app;app" ^

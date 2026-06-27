@@ -67,10 +67,21 @@ def new():
 @patients_bp.route("/<int:patient_id>")
 @login_required
 def view(patient_id):
+    from app.models.patient_file import PatientFile, FILE_CATEGORIES
     patient = Patient.query.get_or_404(patient_id)
-    visits = patient.visits.order_by(Visit.date.desc()).all()
+    visits = patient.visits.filter_by(is_deleted=False).order_by(Visit.date.desc()).all()
     total_paid = db.session.query(func.sum(Income.amount)).filter_by(patient_id=patient_id).scalar() or 0.0
-    return render_template("clinic/patients/view.html", patient=patient, visits=visits, total_paid=total_paid)
+    patient_files = PatientFile.query.filter_by(
+        patient_id=patient_id, is_deleted=False
+    ).order_by(PatientFile.uploaded_at.desc()).all()
+    return render_template(
+        "clinic/patients/view.html",
+        patient=patient,
+        visits=visits,
+        total_paid=total_paid,
+        patient_files=patient_files,
+        file_categories=FILE_CATEGORIES,
+    )
 
 
 @patients_bp.route("/<int:patient_id>/edit", methods=["GET", "POST"])

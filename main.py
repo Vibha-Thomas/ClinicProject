@@ -27,19 +27,24 @@ from pathlib import Path
 # When frozen by PyInstaller (--onedir), sys.executable points to the .exe
 # and sys._MEIPASS points to the extracted bundle directory.
 if getattr(sys, "frozen", False):
-    # Running as compiled exe — store data beside the exe, not inside the bundle
-    BASE_DIR = Path(sys.executable).parent
-    # Bundle directory (templates/static/etc)
+    BASE_DIR = Path(sys.executable).resolve().parent
     BUNDLE_DIR = Path(sys._MEIPASS)
 else:
-    # Running as plain Python script (development)
-    BASE_DIR = Path(__file__).parent.resolve()
+    BASE_DIR = Path(__file__).resolve().parent
     BUNDLE_DIR = BASE_DIR
 
 # ─── Environment variables for Flask ─────────────────────────────────────────
-os.environ.setdefault("APP_BASE_DIR", str(BASE_DIR))
+os.environ["APP_BASE_DIR"] = str(BASE_DIR)
+os.environ["DATABASE_URL"] = f"sqlite:///{BASE_DIR / 'clinic.db'}"
 os.environ.setdefault("FLASK_ENV", "desktop")
 os.environ.setdefault("SECRET_KEY", "maruthi-dental-local-secret-key-2024")
+
+# Load environment variables from BASE_DIR / ".env"
+try:
+    from dotenv import load_dotenv
+    load_dotenv(dotenv_path=BASE_DIR / ".env")
+except ImportError:
+    pass
 
 # Ensure the app package is importable when frozen
 if str(BUNDLE_DIR) not in sys.path:
@@ -71,21 +76,29 @@ def _init_db_if_needed():
 
     logger.info("First run detected — initialising database...")
     try:
-        # Import and run init_db in --auto mode (no interactive prompts)
-        import subprocess
-        result = subprocess.run(
-            [sys.executable, str(BUNDLE_DIR / "init_db.py"), "--auto", "--config", "desktop"],
-            capture_output=True,
-            text=True,
-            cwd=str(BUNDLE_DIR),
-            env={**os.environ},
-        )
-        if result.returncode == 0:
+        # Import and run init_db in-process to avoid spawning subprocesses when frozen
+        import importlib
+        
+        # Patch sys.argv temporarily for argparse inside init_db.py
+        orig_argv = sys.argv
+        sys.argv = [sys.argv[0], "--auto", "--config", "desktop"]
+        
+        import init_db
+        importlib.reload(init_db)
+        init_db.main()
+        
+        # Restore sys.argv
+        sys.argv = orig_argv
+        
+        # Verify creation
+        if db_path.exists():
             logger.info("Database initialised successfully.")
         else:
-            logger.error("Database init failed:\n%s\n%s", result.stdout, result.stderr)
+            logger.error("Database initialization finished, but database file was not created.")
+            sys.exit(1)
     except Exception as exc:
         logger.error("Failed to initialise database: %s", exc)
+        sys.exit(1)
 
 
 # ─── Flask server thread ──────────────────────────────────────────────────────
@@ -174,9 +187,18 @@ def _create_tray_icon(stop_event):
 
 # ─── Main ──────────────────────────────────────────────────────────────────────
 def main():
+    db_path = BASE_DIR / "clinic.db"
+    
+    # Print to console/standard output
+    print(f"BASE_DIR: {BASE_DIR}")
+    print(f"DB PATH: {db_path}")
+    print(f"DB EXISTS: {db_path.exists()}")
+
     logger.info("=" * 60)
     logger.info("Maruthi Dental Clinic — Desktop Application")
-    logger.info("Base directory: %s", BASE_DIR)
+    logger.info("BASE_DIR: %s", BASE_DIR)
+    logger.info("DB PATH: %s", db_path)
+    logger.info("DB EXISTS: %s", db_path.exists())
     logger.info("=" * 60)
 
     # Step 1: Init DB on first run

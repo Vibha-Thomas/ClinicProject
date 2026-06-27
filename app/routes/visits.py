@@ -127,12 +127,23 @@ def new(patient_id=None):
 @visits_bp.route("/<int:visit_id>")
 @login_required
 def view(visit_id):
+    from app.models.visit_file import VisitFile
+    from app.models.patient_file import FILE_CATEGORIES
     visit = Visit.query.get_or_404(visit_id)
     prescriptions = visit.prescriptions.all()
-    files = visit.files.order_by("upload_date").all()
+    # New visit-level files
+    visit_files = VisitFile.query.filter_by(
+        visit_id=visit_id, is_deleted=False
+    ).order_by(VisitFile.uploaded_at.desc()).all()
+    # Legacy FileUpload records — keep showing for backward compatibility
+    legacy_files = visit.files.filter_by(is_deleted=False).order_by("upload_date").all()
     return render_template(
         "clinic/visits/view.html",
-        visit=visit, prescriptions=prescriptions, files=files,
+        visit=visit,
+        prescriptions=prescriptions,
+        visit_files=visit_files,
+        legacy_files=legacy_files,
+        file_categories=FILE_CATEGORIES,
     )
 
 

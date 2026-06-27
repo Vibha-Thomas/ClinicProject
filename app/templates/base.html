@@ -2,8 +2,21 @@
 <html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>{% block title %}{{ clinic_name }}{% endblock %}</title>
+
+  <!-- PWA / Mobile Web App -->
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#0d9488">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="MDClinic">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="/static/icons/icon-512.png">
+
+  <!-- TailwindCSS + Alpine.js via CDN (no build step) -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
   <script>
@@ -12,36 +25,34 @@
         extend: {
           colors: {
             primary: { 50:'#eff6ff', 100:'#dbeafe', 200:'#bfdbfe', 300:'#93c5fd', 400:'#60a5fa', 500:'#3b82f6', 600:'#2563eb', 700:'#1d4ed8', 800:'#1e40af', 900:'#1e3a8a' },
-            teal:   { 50:'#f0fdfa', 100:'#ccfbf1', 200:'#99f6e4', 300:'#5eead4', 400:'#2dd4bf', 500:'#14b8a6', 600:'#0d9488', 700:'#0f766e', 800:'#115e59', 900:'#134e4a' },
+            teal:    { 50:'#f0fdfa', 100:'#ccfbf1', 200:'#99f6e4', 300:'#5eead4', 400:'#2dd4bf', 500:'#14b8a6', 600:'#0d9488', 700:'#0f766e', 800:'#115e59', 900:'#134e4a' },
+          },
+          // Safe-area insets for notch/home-indicator on iOS
+          padding: {
+            'safe-b': 'env(safe-area-inset-bottom)',
           }
         }
       }
     }
   </script>
+
   {% block extra_head %}{% endblock %}
 </head>
 <body class="bg-gray-50 text-gray-800">
 
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      <div class="fixed top-4 right-4 z-50 space-y-2" x-data="{ show: true }" x-show="show">
-        {% for category, message in messages %}
-          <div class="flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-sm font-medium
-            {% if category == 'success' %}bg-green-500 text-white
-            {% elif category == 'error' %}bg-red-500 text-white
-            {% elif category == 'warning' %}bg-yellow-400 text-gray-900
-            {% else %}bg-blue-500 text-white{% endif %}">
-            <span>{{ message }}</span>
-            <button @click="show = false" class="ml-2 opacity-70 hover:opacity-100">&times;</button>
-          </div>
-        {% endfor %}
-      </div>
-      <script>setTimeout(() => { document.querySelectorAll('[x-data]').forEach(el => { if (el._x_dataStack) el._x_dataStack[0].show = false; }); }, 4000);</script>
-    {% endif %}
-  {% endwith %}
-
   {% block body %}{% endblock %}
 
   {% block scripts %}{% endblock %}
+
+  <!-- Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/static/sw.js')
+          .then(reg => console.log('SW registered, scope:', reg.scope))
+          .catch(err => console.warn('SW registration failed:', err));
+      });
+    }
+  </script>
 </body>
 </html>

@@ -1,12 +1,19 @@
 from datetime import date, datetime
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+import threading
+from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
 from flask_login import login_required
 from app import db
-from app.models.appointment import Appointment, APPOINTMENT_STATUSES, TIME_SLOTS
+from app.models.appointment import Appointment, APPOINTMENT_STATUSES, TIME_SLOTS, PendingGoogleDeletion
 from app.models.patient import Patient
 from app.models.doctor import Doctor
+from app.services.google_calendar_service import run_sync_worker
 
 appointments_bp = Blueprint("appointments", __name__)
+
+
+def trigger_async_sync():
+    app = current_app._get_current_object()
+    threading.Thread(target=run_sync_worker, args=(app,), daemon=True).start()
 
 
 @appointments_bp.route("/")
@@ -89,6 +96,7 @@ def new(patient_id=None):
             reason=request.form.get("reason", "").strip(),
             notes=request.form.get("notes", "").strip(),
             status="Scheduled",
+            google_sync_status="pending",
         )
         db.session.add(appt)
         db.session.commit()
@@ -106,11 +114,14 @@ def new(patient_id=None):
         except Exception:
             pass
 
+        trigger_async_sync()
+
         flash(
             f"Appointment scheduled: {patient.name} on {appt.display_datetime}.",
             "success",
         )
         return redirect(url_for("appointments.index"))
+
 
     return render_template(
         "clinic/appointments/form.html",
@@ -143,7 +154,12 @@ def edit(appt_id):
         if new_status in APPOINTMENT_STATUSES:
             appt.status = new_status
 
+        appt.google_sync_status = "pending"
+        appt.google_sync_error = None
+        appt.google_sync_retry_count = 0
+
         db.session.commit()
+        trigger_async_sync()
         flash("Appointment updated.", "success")
         return redirect(url_for("appointments.index"))
 
@@ -163,7 +179,11 @@ def update_status(appt_id):
     new_status = request.form.get("status")
     if new_status in APPOINTMENT_STATUSES:
         appt.status = new_status
+        appt.google_sync_status = "pending"
+        appt.google_sync_error = None
+        appt.google_sync_retry_count = 0
         db.session.commit()
+        trigger_async_sync()
         flash(f"Marked as {new_status}.", "success")
     return redirect(url_for("appointments.index"))
 
@@ -172,7 +192,17 @@ def update_status(appt_id):
 @login_required
 def delete(appt_id):
     appt = Appointment.query.get_or_404(appt_id)
+    if appt.google_event_id and appt.doctor_id:
+        doctor = Doctor.query.get(appt.doctor_id)
+        if doctor and doctor.google_calendar_enabled:
+            deletion = PendingGoogleDeletion(
+                google_event_id=appt.google_event_id,
+                doctor_id=appt.doctor_id,
+                google_calendar_id=doctor.google_calendar_id or "primary"
+            )
+            db.session.add(deletion)
     db.session.delete(appt)
     db.session.commit()
+    trigger_async_sync()
     flash("Appointment deleted.", "info")
     return redirect(url_for("appointments.index"))
